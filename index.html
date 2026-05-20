@@ -1,0 +1,5237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Job Hunt Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e0d0b">
+<style>
+  :root {
+    --bg: #0e0d0b;
+    --bg-elev: #16140f;
+    --bg-card: #1a1814;
+    --bg-card-hover: #211e18;
+    --border: #2a2620;
+    --border-strong: #3a342b;
+    --text: #f4ede0;
+    --text-dim: #a89e8c;
+    --text-muted: #6b6354;
+    --accent: #e8a857;
+    --accent-glow: #f4c682;
+    --accent-dim: #8a6533;
+    --green: #7fb069;
+    --red: #d97757;
+    --blue: #6ba3c4;
+    --yellow: #e8c547;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  [data-theme="light"] {
+    --bg: #faf6ef;
+    --bg-elev: #f1ebdf;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f5f0e4;
+    --border: #e5dccb;
+    --border-strong: #c9bda7;
+    --text: #1a1814;
+    --text-dim: #5a5345;
+    --text-muted: #8a8270;
+    --accent: #c87f2a;
+    --accent-glow: #e8a857;
+    --accent-dim: #a86519;
+    --shadow: 0 4px 24px rgba(120,90,40,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(232,168,87,0.04) 0%, transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(127,176,105,0.03) 0%, transparent 40%);
+    background-attachment: fixed;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    border-bottom: 1px solid var(--border);
+    background: rgba(14,13,11,0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  [data-theme="light"] .topbar { background: rgba(250,246,239,0.85); }
+
+  .topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    background: linear-gradient(135deg, rgba(232,168,87,0.08), transparent);
+  }
+
+  .brand-text h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+
+  .brand-text p {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* TABS */
+  .tabs {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 28px;
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 18px 4px;
+    margin-right: 28px;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--text-dim); }
+  .tab.active { color: var(--text); }
+  .tab.active::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  /* MAIN */
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 36px 28px 100px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel-header {
+    margin-bottom: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .panel-header .label {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .panel-header h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 38px;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  .panel-header h2 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  /* STATS */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .stat:hover { border-color: var(--border-strong); }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    font-size: 36px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .stat-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .stat.health .stat-value { color: var(--accent); }
+  .stat-bar {
+    margin-top: 12px;
+    height: 3px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .stat-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+
+  /* GRID for sections */
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  @media (max-width: 1000px) {
+    .row { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 24px;
+  }
+
+  .card-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 18px;
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+
+  .card-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  /* STATUS BREAKDOWN */
+  .status-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-name { flex: 1; color: var(--text-dim); }
+  .status-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .status-bar {
+    flex: 2;
+    height: 6px;
+    background: var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .status-bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    transition: width 0.4s ease;
+  }
+
+  /* CALENDAR */
+  .cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cal-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    min-width: 140px;
+    text-align: center;
+  }
+  .cal-nav-btn {
+    width: 30px;
+    height: 30px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+  .cal-nav-btn:hover {
+    border-color: var(--accent-dim);
+    background: var(--bg-card-hover);
+  }
+  .cal-view-toggle {
+    display: flex;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .cal-view-btn {
+    background: var(--bg-elev);
+    border: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cal-view-btn.active {
+    background: var(--accent);
+    color: #1a1410;
+  }
+  .cal-today-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cal-today-btn:hover {
+    border-color: var(--accent-dim);
+    color: var(--text);
+  }
+
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    margin-bottom: 4px;
+  }
+  .cal-weekday {
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 500;
+    padding: 6px 0;
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .cal-day {
+    background: var(--bg-card);
+    min-height: 70px;
+    padding: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cal-day:hover { background: var(--bg-card-hover); }
+  .cal-day.other-month {
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+  .cal-day.other-month:hover { background: var(--bg-elev); }
+  .cal-day.today {
+    background: var(--bg-card-hover);
+  }
+  .cal-day.today::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid var(--accent);
+    pointer-events: none;
+  }
+  .cal-day.selected {
+    background: var(--bg-card-hover);
+  }
+  .cal-day.selected::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1.5px dashed var(--accent-glow);
+    pointer-events: none;
+  }
+  .cal-day-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .cal-day.other-month .cal-day-num { color: var(--text-muted); }
+  .cal-day.today .cal-day-num { color: var(--accent); font-weight: 700; }
+
+  .cal-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 2px;
+  }
+  .cal-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .cal-event-pill {
+    font-size: 10px;
+    padding: 1px 4px;
+    margin-top: 2px;
+    background: var(--accent);
+    color: #1a1410;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.3;
+  }
+  .cal-event-pill.entry-followup {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+  }
+  .cal-event-pill.done {
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    text-decoration: line-through;
+  }
+  .cal-more {
+    font-size: 9px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    letter-spacing: 0.04em;
+  }
+
+  /* WEEK VIEW */
+  .cal-week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .cal-week-day {
+    background: var(--bg-card);
+    min-height: 180px;
+    padding: 10px 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: flex;
+    flex-direction: column;
+  }
+  .cal-week-day:hover { background: var(--bg-card-hover); }
+  .cal-week-day.today { background: var(--bg-card-hover); position: relative; }
+  .cal-week-day.today::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid var(--accent);
+    pointer-events: none;
+  }
+  .cal-week-day-head {
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .cal-week-day-name {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .cal-week-day-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    margin-top: 2px;
+  }
+  .cal-week-day.today .cal-week-day-num { color: var(--accent); }
+
+  .cal-week-events {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .cal-week-event {
+    font-size: 11px;
+    padding: 4px 6px;
+    background: var(--bg-elev);
+    border-left: 2px solid var(--accent);
+    line-height: 1.3;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .cal-week-event:hover { background: var(--bg); }
+  .cal-week-event.done {
+    opacity: 0.5;
+    text-decoration: line-through;
+    border-left-color: var(--border-strong);
+  }
+  .cal-week-event.entry-followup {
+    border-left-color: var(--accent);
+    background: rgba(232,168,87,0.06);
+  }
+  .cal-week-event-label {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1px;
+  }
+
+  /* SELECTED DAY PANEL */
+  .day-panel {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .day-panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+  .day-panel-date {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .day-panel-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .day-panel-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-style: italic;
+    padding: 8px 0;
+  }
+  .day-panel-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--bg-elev);
+    font-size: 13px;
+    border-left: 2px solid var(--accent);
+  }
+  .day-panel-item.done { opacity: 0.55; }
+  .day-panel-item.done .agenda-text { text-decoration: line-through; }
+  .day-panel-item.entry-followup {
+    border-left-color: var(--accent);
+    background: rgba(232,168,87,0.06);
+  }
+  .agenda-checkbox {
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    transition: all 0.15s;
+    background: var(--bg-card);
+  }
+  .agenda-checkbox.done {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .agenda-checkbox.done::after {
+    content: "✓";
+    color: var(--bg);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .agenda-text { flex: 1; }
+  .agenda-del {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px 8px;
+    transition: color 0.15s;
+  }
+  .agenda-del:hover { color: var(--red); }
+  .item-source {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ADD AGENDA FORM */
+  .add-agenda-form {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .add-agenda-form input[type="text"],
+  .add-agenda-form input[type="date"] {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.2s;
+  }
+  .add-agenda-form input:focus {
+    outline: none;
+    border-color: var(--accent-dim);
+  }
+  @media (max-width: 600px) {
+    .add-agenda-form {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ENTRY LIST (contractors/applications) */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 16px;
+  }
+  .section-head h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+  }
+  .section-head p {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .entry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .entry {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 22px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .entry:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+
+  .entry-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+
+  .entry-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 17px;
+    letter-spacing: -0.005em;
+    line-height: 1.25;
+  }
+
+  .entry-status {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 4px 8px;
+    border: 1px solid;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .entry-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .entry-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .entry-meta-row svg {
+    width: 12px;
+    height: 12px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .entry-followup {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .entry-followup.due { color: var(--red); }
+  .entry-followup.soon { color: var(--yellow); }
+
+  .entry-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+  }
+  .entry-empty p { font-size: 14px; margin-bottom: 16px; }
+
+  /* BUTTONS */
+  .btn {
+    background: var(--bg-elev);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:hover {
+    border-color: var(--accent-dim);
+    background: var(--bg-card-hover);
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #1a1410;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover {
+    background: var(--accent-glow);
+    border-color: var(--accent-glow);
+  }
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+  }
+  .btn-danger {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--red);
+  }
+  .btn-danger:hover {
+    border-color: var(--red);
+    background: rgba(217,119,87,0.08);
+  }
+  .btn-sm { padding: 7px 14px; font-size: 12px; }
+  .btn-icon { padding: 9px 11px; }
+
+  /* SETTINGS */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+  }
+
+  .setting-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 28px;
+  }
+  .setting-card h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .setting-card p {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-bottom: 20px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+  }
+  .toggle-row span { font-size: 14px; }
+
+  .toggle {
+    position: relative;
+    width: 42px;
+    height: 22px;
+    background: var(--border-strong);
+    border: none;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(20px); }
+
+  .data-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* MODAL */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    z-index: 100;
+    padding: 40px 20px;
+    overflow-y: auto;
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    animation: modalIn 0.2s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-head {
+    padding: 22px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 20px;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 22px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+    width: 28px;
+    height: 28px;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .modal-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+  }
+  .modal-tab {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 14px 0;
+    margin-right: 24px;
+    cursor: pointer;
+    position: relative;
+  }
+  .modal-tab.active { color: var(--text); }
+  .modal-tab.active::after {
+    content: "";
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .modal-body { padding: 24px 28px; }
+  .modal-pane { display: none; }
+  .modal-pane.active { display: block; }
+
+  .field {
+    margin-bottom: 18px;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 500px) {
+    .field-row { grid-template-columns: 1fr; }
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color 0.15s;
+  }
+  .field textarea {
+    resize: vertical;
+    min-height: 90px;
+    font-family: inherit;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--accent-dim);
+  }
+
+  .modal-foot {
+    padding: 18px 28px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* DETAIL VIEW */
+  .detail-section { margin-bottom: 20px; }
+  .detail-section:last-child { margin-bottom: 0; }
+  .detail-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .detail-value {
+    font-size: 14px;
+    color: var(--text);
+  }
+  .detail-value a {
+    color: var(--accent);
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .detail-value a:hover { text-decoration: underline; }
+  .detail-empty { color: var(--text-muted); font-style: italic; }
+
+  .detail-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ACTIVITY LOG */
+  .activity-section {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .activity-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .activity-head h4 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 15px;
+  }
+  .activity-count {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+  .activity-form {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .activity-form select,
+  .activity-form input {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .activity-form select:focus,
+  .activity-form input:focus {
+    outline: none;
+    border-color: var(--accent-dim);
+  }
+  @media (max-width: 500px) {
+    .activity-form { grid-template-columns: 1fr; }
+  }
+  .activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .activity-item {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    position: relative;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    padding-top: 2px;
+  }
+  .activity-body { flex: 1; }
+  .activity-type {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 2px 6px;
+    margin-right: 6px;
+    display: inline-block;
+  }
+  .activity-type.outreach { color: var(--accent); border: 1px solid var(--accent); }
+  .activity-type.response { color: var(--green); border: 1px solid var(--green); }
+  .activity-type.meeting  { color: var(--blue); border: 1px solid var(--blue); }
+  .activity-type.note     { color: var(--text-muted); border: 1px solid var(--border-strong); }
+  .activity-text { color: var(--text); }
+  .activity-del {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 4px;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .activity-item:hover .activity-del { opacity: 1; }
+  .activity-del:hover { color: var(--red); }
+  .activity-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-style: italic;
+    padding: 8px 0;
+  }
+
+  /* SEARCH / FILTER BAR */
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-search {
+    flex: 1;
+    min-width: 220px;
+    position: relative;
+  }
+  .filter-search input {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px 10px 36px;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.15s;
+  }
+  .filter-search input:focus {
+    outline: none;
+    border-color: var(--accent-dim);
+  }
+  .filter-search svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .filter-select {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    min-width: 140px;
+  }
+  .filter-select:focus {
+    outline: none;
+    border-color: var(--accent-dim);
+  }
+  .filter-clear {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-clear:hover {
+    color: var(--text);
+    border-color: var(--accent-dim);
+  }
+  .filter-stat {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* TAGS */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 12px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+  }
+  .tag.removable { cursor: default; }
+  .tag-remove {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 12px;
+    padding: 0 0 0 2px;
+    line-height: 1;
+  }
+  .tag-remove:hover { color: var(--red); }
+  .entry-tags {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  /* TAG INPUT IN FORM */
+  .tag-input-wrap {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 38px;
+    align-items: center;
+  }
+  .tag-input-wrap:focus-within { border-color: var(--accent-dim); }
+  .tag-input-wrap input {
+    flex: 1;
+    min-width: 100px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 4px;
+  }
+  .tag-input-wrap input:focus { outline: none; }
+
+  /* CONTACT COUNTER */
+  .contact-counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 3px 8px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+  }
+  .contact-counter.stale { color: var(--red); border-color: var(--red); }
+  .contact-counter.fresh { color: var(--green); }
+  .contact-counter-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* NEXT ACTION */
+  .entry-next {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: var(--bg-elev);
+    border-left: 2px solid var(--accent);
+    font-size: 12px;
+    color: var(--text);
+  }
+  .entry-next-label {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  /* DRAG-TO-RESCHEDULE */
+  .cal-event-pill,
+  .cal-week-event {
+    user-select: none;
+  }
+  .cal-event-pill[draggable="true"],
+  .cal-week-event[draggable="true"] {
+    cursor: grab;
+  }
+  .cal-event-pill.dragging,
+  .cal-week-event.dragging {
+    opacity: 0.4;
+  }
+  .cal-day.drag-over,
+  .cal-week-day.drag-over {
+    background: rgba(232,168,87,0.18);
+    outline: 2px dashed var(--accent);
+    outline-offset: -2px;
+  }
+
+  /* KEYBOARD SHORTCUT HINT */
+  .kbd {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 5px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    color: var(--text-dim);
+    line-height: 1;
+    margin: 0 2px;
+  }
+  .shortcuts-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 16px;
+    font-size: 13px;
+    align-items: center;
+  }
+  .shortcuts-list > div:nth-child(odd) {
+    text-align: right;
+  }
+  .shortcuts-list > div:nth-child(even) {
+    color: var(--text-dim);
+  }
+
+  /* WEEKLY BANNER */
+  .weekly-banner {
+    background: linear-gradient(135deg, rgba(232,168,87,0.12), rgba(232,168,87,0.02));
+    border: 1px solid var(--accent);
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .weekly-banner h4 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 16px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .weekly-banner p {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .weekly-banner .banner-stats {
+    display: flex;
+    gap: 18px;
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .weekly-banner .banner-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .weekly-banner .banner-stat-num {
+    font-size: 18px;
+    color: var(--accent);
+  }
+  .weekly-banner .banner-stat-label {
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .banner-dismiss {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 8px;
+    line-height: 1;
+  }
+  .banner-dismiss:hover { color: var(--text); }
+
+  /* GOING COLD BADGE */
+  .stale-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 2px 6px;
+    color: var(--red);
+    border: 1px solid var(--red);
+    background: rgba(217,119,87,0.08);
+    margin-left: 6px;
+  }
+  .stale-badge::before {
+    content: "";
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--red);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* KANBAN */
+  .kanban-scroll {
+    overflow-x: auto;
+    margin: 0 -28px;
+    padding: 0 28px;
+  }
+  .kanban {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 280px;
+    gap: 16px;
+    padding-bottom: 16px;
+    min-height: 500px;
+  }
+  .kanban-col {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .kanban-col-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .kanban-col-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .kanban-col-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .kanban-col-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 2px 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+  .kanban-col-body {
+    flex: 1;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    min-height: 200px;
+  }
+  .kanban-col.drag-over {
+    background: rgba(232,168,87,0.06);
+    outline: 2px dashed var(--accent);
+    outline-offset: -2px;
+  }
+  .kanban-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    cursor: grab;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .kanban-card:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-card-hover);
+  }
+  .kanban-card.dragging { opacity: 0.4; }
+  .kanban-card-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .kanban-card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .kanban-card-kind {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .kanban-card-fu {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+  }
+  .kanban-card-fu.due { color: var(--red); }
+  .kanban-empty-col {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-style: italic;
+    padding: 20px 10px;
+  }
+
+  /* TEMPLATES LIST */
+  .template-card,
+  .resource-card,
+  .resume-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .template-card:hover,
+  .resource-card:hover,
+  .resume-card:hover {
+    border-color: var(--border-strong);
+  }
+  .template-info,
+  .resource-info,
+  .resume-info { flex: 1; min-width: 0; }
+  .template-info h4,
+  .resource-info h4,
+  .resume-info h4 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  .template-info p,
+  .resource-info p,
+  .resume-info p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .template-preview {
+    font-size: 12px;
+    color: var(--text-dim);
+    background: var(--bg-elev);
+    padding: 10px 12px;
+    border-left: 2px solid var(--border-strong);
+    margin-top: 8px;
+    white-space: pre-wrap;
+    max-height: 120px;
+    overflow: hidden;
+    position: relative;
+    font-family: 'Inter', sans-serif;
+  }
+  .template-preview::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 40px;
+    background: linear-gradient(transparent, var(--bg-elev));
+    pointer-events: none;
+  }
+  .template-actions,
+  .resource-actions,
+  .resume-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .resource-url {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .resource-url:hover { text-decoration: underline; }
+  .resource-cat {
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    margin-bottom: 6px;
+  }
+  .resource-group-head {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text-dim);
+    margin: 24px 0 8px;
+    letter-spacing: -0.005em;
+  }
+  .resource-group-head:first-child { margin-top: 0; }
+  .resume-sent-list {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    white-space: pre-wrap;
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+  }
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+  }
+  .empty-state p { font-size: 14px; margin-bottom: 16px; }
+
+  /* TODAY DASHBOARD */
+  .today-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  @media (max-width: 980px) {
+    .today-grid { grid-template-columns: 1fr; }
+  }
+  .today-hero {
+    background: linear-gradient(135deg, rgba(232,168,87,0.10), var(--bg-card));
+    border: 1px solid var(--accent);
+    padding: 28px;
+  }
+  .today-hero-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .today-hero h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    margin-bottom: 14px;
+  }
+  .today-hero h3 em {
+    color: var(--accent);
+    font-style: italic;
+  }
+  .today-hero-action {
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .today-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .today-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .today-item:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-card-hover);
+  }
+  .today-item-icon {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 1px solid currentColor;
+    color: var(--accent);
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .today-item-icon.due { color: var(--red); }
+  .today-item-icon.cold { color: var(--red); }
+  .today-item-icon.warm { color: var(--green); }
+  .today-item-body { flex: 1; min-width: 0; }
+  .today-item-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .today-item-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .today-item-action {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .today-section {
+    margin-bottom: 32px;
+  }
+  .today-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 16px;
+  }
+  .today-section-head h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 18px;
+    letter-spacing: -0.005em;
+  }
+  .today-section-head .count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+  }
+  .today-stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 0;
+  }
+  .today-stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+  }
+  .today-stat-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--text);
+  }
+  .today-stat-num.warn { color: var(--red); }
+  .today-stat-num.good { color: var(--green); }
+  .today-stat-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+  .today-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+    font-size: 13px;
+    font-style: italic;
+  }
+
+  /* MAP */
+  .leaflet-container {
+    background: var(--bg-elev) !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+  .leaflet-popup-content-wrapper {
+    background: var(--bg-card) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 0 !important;
+  }
+  .leaflet-popup-tip {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-strong) !important;
+  }
+  .leaflet-popup-content {
+    margin: 12px 14px !important;
+    font-size: 13px !important;
+  }
+  .leaflet-popup-content h5 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .leaflet-popup-content p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .leaflet-control-attribution {
+    background: rgba(14,13,11,0.85) !important;
+    color: var(--text-muted) !important;
+    font-size: 9px !important;
+  }
+  .leaflet-control-attribution a { color: var(--accent) !important; }
+  .leaflet-bar a {
+    background: var(--bg-card) !important;
+    color: var(--text) !important;
+    border-color: var(--border-strong) !important;
+  }
+  .leaflet-bar a:hover { background: var(--bg-card-hover) !important; }
+  .map-pin-popup-btn {
+    margin-top: 8px;
+    display: inline-block;
+    padding: 5px 10px;
+    background: var(--accent);
+    color: #1a1410;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+  }
+  .unlocated-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 6px 6px 0;
+    cursor: pointer;
+  }
+  .unlocated-entry:hover { border-color: var(--accent); color: var(--text); }
+
+  /* PRINT */
+  @media print {
+    body {
+      background: white !important;
+      color: black !important;
+      font-size: 11pt;
+    }
+    .topbar, .tabs, footer, #weekly-banner,
+    .modal-bg:not(.print-target),
+    .detail-actions, .modal-foot,
+    .modal-head .modal-close,
+    .filter-bar, .panel-header button,
+    .topbar-actions {
+      display: none !important;
+    }
+    .modal-bg.print-target {
+      position: static !important;
+      background: white !important;
+      backdrop-filter: none !important;
+      padding: 0 !important;
+      display: block !important;
+    }
+    .modal-bg.print-target .modal {
+      box-shadow: none !important;
+      border: none !important;
+      max-width: 100% !important;
+      max-height: none !important;
+      background: white !important;
+      color: black !important;
+    }
+    .modal-bg.print-target .modal-head h3 {
+      color: black !important;
+      font-size: 22pt;
+    }
+    .modal-bg.print-target .modal-body {
+      color: black !important;
+    }
+    .modal-bg.print-target .detail-label {
+      color: #666 !important;
+    }
+    .modal-bg.print-target .detail-value,
+    .modal-bg.print-target .activity-text,
+    .modal-bg.print-target .activity-date {
+      color: black !important;
+    }
+    .modal-bg.print-target .activity-type {
+      color: black !important;
+      border-color: black !important;
+    }
+    .modal-bg.print-target a { color: black !important; text-decoration: underline; }
+    .modal-bg.print-target .entry-status,
+    .modal-bg.print-target .contact-counter,
+    .modal-bg.print-target .tag {
+      color: black !important;
+      border: 1px solid black !important;
+      background: white !important;
+    }
+    main { padding: 20pt !important; }
+    .print-header {
+      display: block !important;
+      margin-bottom: 16pt;
+      padding-bottom: 8pt;
+      border-bottom: 2pt solid black;
+      font-size: 9pt;
+    }
+  }
+  .print-header { display: none; }
+  @media print {
+    .print-header { display: block; }
+  }
+
+
+
+  /* WORKSPACE SWITCHER + PERSONAL LIFE */
+  .workspace-switch { display:flex; align-items:center; gap:6px; padding:4px; border:1px solid var(--border); background:var(--bg-card); }
+  .workspace-btn { border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; padding:8px 12px; cursor:pointer; }
+  .workspace-btn.active { background:var(--accent); color:#1a1410; }
+  .tab[data-workspace] { display:none; }
+  body[data-workspace="job"] .tab[data-workspace="job"], body[data-workspace="personal"] .tab[data-workspace="personal"] { display:inline-flex; }
+  .personal-grid { display:grid; grid-template-columns:1.05fr .95fr; gap:18px; }
+  .personal-card { background:var(--bg-card); border:1px solid var(--border); padding:22px; }
+  .personal-card h3 { font-family:'Fraunces',serif; font-size:22px; font-weight:500; margin-bottom:8px; }
+  .personal-card p { color:var(--text-dim); font-size:13px; line-height:1.55; }
+  .personal-stat-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:18px; }
+  .personal-stat { border:1px solid var(--border); background:var(--bg-elev); padding:16px; }
+  .personal-stat strong { display:block; font-family:'Fraunces',serif; font-size:30px; font-weight:500; }
+  .personal-stat span { font-size:10px; color:var(--text-muted); letter-spacing:.1em; text-transform:uppercase; }
+  .quick-list { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .quick-row { display:flex; justify-content:space-between; gap:12px; padding:13px; border:1px solid var(--border); background:var(--bg-elev); cursor:pointer; }
+  .quick-row:hover { border-color:var(--border-strong); background:var(--bg-card-hover); }
+  .quick-row b { font-size:14px; } .quick-row small { color:var(--text-muted); }
+  .apt-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .apt-grid { display:grid; grid-template-columns:380px 1fr; gap:18px; }
+  .apt-list { display:flex; flex-direction:column; gap:12px; max-height:650px; overflow:auto; padding-right:4px; }
+  .apt-card { border:1px solid var(--border); background:var(--bg-card); padding:16px; cursor:pointer; }
+  .apt-card:hover { background:var(--bg-card-hover); border-color:var(--border-strong); }
+  .apt-card h4 { font-family:'Fraunces',serif; font-size:18px; font-weight:500; margin-bottom:8px; }
+  .apt-meta { display:flex; flex-wrap:wrap; gap:7px; color:var(--text-dim); font-size:12px; }
+  .apt-pill { border:1px solid var(--border); padding:4px 7px; background:var(--bg-elev); }
+  #apartment-map-container { height:650px; border:1px solid var(--border); background:var(--bg-card); }
+  @media(max-width:900px){ .personal-grid,.apt-grid{grid-template-columns:1fr;} .personal-stat-row{grid-template-columns:repeat(2,1fr);} #apartment-map-container{height:420px;} }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 28px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+  }
+
+  @media (max-width: 640px) {
+    .topbar-inner { padding: 14px 18px; }
+    main { padding: 24px 18px 80px; }
+    .tabs { padding: 0 18px; }
+    .panel-header h2 { font-size: 30px; }
+    .brand-text h1 { font-size: 15px; }
+    .brand-text p { font-size: 10px; }
+  }
+</style>
+
+<style>
+body.locked > *:not(#login-screen):not(script) {
+  display: none !important;
+}
+#login-screen {
+  position: fixed;
+  inset: 0;
+  background: #0b0f14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999999;
+}
+.login-box {
+  background: #111827;
+  padding: 40px;
+  border-radius: 24px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+}
+.login-box h1 {
+  color: white;
+  text-align: center;
+  margin: 0;
+  letter-spacing: 3px;
+  font-family: Inter, sans-serif;
+}
+.login-box input {
+  padding: 14px;
+  border-radius: 14px;
+  border: none;
+  background: #1f2937;
+  color: white;
+  font-size: 16px;
+}
+.login-box button {
+  padding: 14px;
+  border-radius: 14px;
+  border: none;
+  background: #3b82f6;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+#error-message {
+  color: #ef4444;
+  text-align: center;
+  min-height: 18px;
+}
+</style>
+
+</head>
+<body data-workspace="job" class="locked">
+<div id="login-screen">
+  <div class="login-box">
+    <h1>STELL OS</h1>
+    <input type="password" id="password-input" placeholder="Enter Password" autocomplete="current-password">
+    <button type="button" onclick="checkPassword()">Enter</button>
+    <p id="error-message"></p>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">JH</div>
+      <div class="brand-text">
+        <h1>Job Hunt Tracker</h1>
+        <p>Portland · Apprenticeship & material handler</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="workspace-switch" aria-label="Workspace switcher">
+        <button class="workspace-btn active" data-workspace-switch="job">Job hunt</button>
+        <button class="workspace-btn" data-workspace-switch="personal">Personal</button>
+      </div>
+      <button class="btn btn-primary btn-sm" id="quick-add-btn">+ Quick add</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-workspace="job" data-tab="today">Today</button>
+    <button class="tab" data-workspace="job" data-tab="apprenticeship">Apprenticeship</button>
+    <button class="tab" data-workspace="job" data-tab="material">Material handler</button>
+    <button class="tab" data-workspace="job" data-tab="pipeline">Pipeline</button>
+    <button class="tab" data-workspace="job" data-tab="map">Map</button>
+    <button class="tab" data-workspace="job" data-tab="templates">Templates</button>
+    <button class="tab" data-workspace="job" data-tab="resources">Resources</button>
+    <button class="tab" data-workspace="job" data-tab="settings">Settings & data</button>
+    <button class="tab" data-workspace="personal" data-tab="personal-dashboard">Daily dashboard</button>
+    <button class="tab" data-workspace="personal" data-tab="personal-calendar">Personal calendar</button>
+    <button class="tab" data-workspace="personal" data-tab="apartments">Apartments</button>
+    <button class="tab" data-workspace="personal" data-tab="apartment-map">Map</button>
+  </div>
+</div>
+
+<main>
+  <div id="weekly-banner"></div>
+  <!-- TODAY DASHBOARD -->
+  <section class="panel active" data-panel="today">
+    <div class="panel-header">
+      <div>
+        <div class="label" id="today-date-label">—</div>
+        <h2>Today's <em>priorities</em></h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" data-add="appr">+ Contractor</button>
+        <button class="btn btn-sm" data-add="mat">+ Application</button>
+      </div>
+    </div>
+    <div id="today-body"></div>
+  </section>
+
+  <!-- APPRENTICESHIP -->
+  <section class="panel" data-panel="apprenticeship">
+    <div class="panel-header">
+      <div>
+        <div class="label">Apprenticeship hunt</div>
+        <h2>Electrical apprenticeship <em>search</em></h2>
+      </div>
+    </div>
+
+    <div class="stats-row" id="appr-stats"></div>
+
+    <div class="row">
+      <div class="card">
+        <div class="card-title">Status breakdown</div>
+        <div class="card-subtitle">Pipeline across all contractors</div>
+        <div class="status-list" id="appr-status-breakdown"></div>
+      </div>
+      <div class="card" id="appr-calendar-card">
+        <div class="cal-head">
+          <div class="cal-nav">
+            <button class="cal-nav-btn" data-cal-nav="appr" data-dir="-1" aria-label="Previous">‹</button>
+            <div class="cal-title" id="appr-cal-title">—</div>
+            <button class="cal-nav-btn" data-cal-nav="appr" data-dir="1" aria-label="Next">›</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="cal-today-btn" data-cal-today="appr">Today</button>
+            <div class="cal-view-toggle">
+              <button class="cal-view-btn active" data-cal-view="appr" data-view="month">Month</button>
+              <button class="cal-view-btn" data-cal-view="appr" data-view="week">Week</button>
+            </div>
+          </div>
+        </div>
+        <div id="appr-cal-body"></div>
+        <div class="day-panel" id="appr-day-panel"></div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <div>
+        <h3>Contractors</h3>
+        <p>Manage every shop, contact, and follow-up</p>
+      </div>
+      <button class="btn btn-primary btn-sm" data-add="appr">+ Add contractor</button>
+    </div>
+    <div class="filter-bar" data-filter-bar="appr">
+      <div class="filter-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" data-filter-search="appr" placeholder="Search contractors, contacts, notes…">
+      </div>
+      <select class="filter-select" data-filter-status="appr">
+        <option value="">All statuses</option>
+      </select>
+      <select class="filter-select" data-filter-tag="appr">
+        <option value="">All tags</option>
+      </select>
+      <button class="filter-clear" data-filter-clear="appr">Clear</button>
+      <span class="filter-stat" data-filter-stat="appr"></span>
+    </div>
+    <div class="entry-grid" id="appr-entries"></div>
+  </section>
+
+  <!-- MATERIAL HANDLER -->
+  <section class="panel" data-panel="material">
+    <div class="panel-header">
+      <div>
+        <div class="label">Material handler hunt</div>
+        <h2>Material handler <em>search</em></h2>
+      </div>
+    </div>
+
+    <div class="stats-row" id="mat-stats"></div>
+
+    <div class="row">
+      <div class="card">
+        <div class="card-title">Status breakdown</div>
+        <div class="card-subtitle">Pipeline across all applications</div>
+        <div class="status-list" id="mat-status-breakdown"></div>
+      </div>
+      <div class="card" id="mat-calendar-card">
+        <div class="cal-head">
+          <div class="cal-nav">
+            <button class="cal-nav-btn" data-cal-nav="mat" data-dir="-1" aria-label="Previous">‹</button>
+            <div class="cal-title" id="mat-cal-title">—</div>
+            <button class="cal-nav-btn" data-cal-nav="mat" data-dir="1" aria-label="Next">›</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="cal-today-btn" data-cal-today="mat">Today</button>
+            <div class="cal-view-toggle">
+              <button class="cal-view-btn active" data-cal-view="mat" data-view="month">Month</button>
+              <button class="cal-view-btn" data-cal-view="mat" data-view="week">Week</button>
+            </div>
+          </div>
+        </div>
+        <div id="mat-cal-body"></div>
+        <div class="day-panel" id="mat-day-panel"></div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <div>
+        <h3>Applications</h3>
+        <p>Track each role, company, and outreach step</p>
+      </div>
+      <button class="btn btn-primary btn-sm" data-add="mat">+ Add application</button>
+    </div>
+    <div class="filter-bar" data-filter-bar="mat">
+      <div class="filter-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" data-filter-search="mat" placeholder="Search applications, contacts, notes…">
+      </div>
+      <select class="filter-select" data-filter-status="mat">
+        <option value="">All statuses</option>
+      </select>
+      <select class="filter-select" data-filter-tag="mat">
+        <option value="">All tags</option>
+      </select>
+      <button class="filter-clear" data-filter-clear="mat">Clear</button>
+      <span class="filter-stat" data-filter-stat="mat"></span>
+    </div>
+    <div class="entry-grid" id="mat-entries"></div>
+  </section>
+
+  <!-- PIPELINE / KANBAN -->
+  <section class="panel" data-panel="pipeline">
+    <div class="panel-header">
+      <div>
+        <div class="label">All entries</div>
+        <h2>Pipeline <em>view</em></h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select class="filter-select" id="pipe-kind-filter">
+          <option value="">All sources</option>
+          <option value="appr">Apprenticeship only</option>
+          <option value="mat">Material handler only</option>
+        </select>
+      </div>
+    </div>
+    <div class="kanban-scroll">
+      <div class="kanban" id="kanban-board"></div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section class="panel" data-panel="map">
+    <div class="panel-header">
+      <div>
+        <div class="label">Geographic view</div>
+        <h2>Contractor <em>map</em></h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select class="filter-select" id="map-kind-filter">
+          <option value="">All entries</option>
+          <option value="appr">Apprenticeship only</option>
+          <option value="mat">Material handler only</option>
+        </select>
+      </div>
+    </div>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px;max-width:680px;">
+      Pinned by the <strong>Location</strong> field on each entry. Edit a contractor and set the location to a street address or neighborhood for a precise pin. Click a pin to open that contractor.
+    </p>
+    <div id="map-container" style="height: 560px; border: 1px solid var(--border); background: var(--bg-elev);"></div>
+    <div id="map-unlocated" style="margin-top: 16px;"></div>
+  </section>
+
+  <!-- TEMPLATES -->
+  <section class="panel" data-panel="templates">
+    <div class="panel-header">
+      <div>
+        <div class="label">Email outreach</div>
+        <h2>Reusable <em>templates</em></h2>
+      </div>
+      <button class="btn btn-primary btn-sm" id="add-template-btn">+ New template</button>
+    </div>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:24px;max-width:640px;">
+      Use merge tags like <span class="kbd">{name}</span> <span class="kbd">{contact}</span> <span class="kbd">{location}</span> <span class="kbd">{nextAction}</span> <span class="kbd">{referral}</span> <span class="kbd">{me}</span> in the subject or body. Pick a contractor when composing and the tags fill in. Composing opens your default mail app and auto-logs an "Outreach" activity.
+    </p>
+    <div id="template-list"></div>
+  </section>
+
+  <!-- RESOURCES -->
+  <section class="panel" data-panel="resources">
+    <div class="panel-header">
+      <div>
+        <div class="label">Quick links</div>
+        <h2>Hunt <em>resources</em></h2>
+      </div>
+      <button class="btn btn-primary btn-sm" id="add-resource-btn">+ New link</button>
+    </div>
+    <div id="resource-list"></div>
+
+    <div class="section-head" style="margin-top:40px;">
+      <div>
+        <h3>Resume versions</h3>
+        <p>Track which version went to whom — so you know what they saw when they call back.</p>
+      </div>
+      <button class="btn btn-primary btn-sm" id="add-resume-btn">+ New version</button>
+    </div>
+    <div id="resume-list"></div>
+  </section>
+
+
+
+  <!-- PERSONAL DAILY DASHBOARD -->
+  <section class="panel" data-panel="personal-dashboard">
+    <div class="panel-header"><div><div class="label" id="personal-date-label">—</div><h2>Personal <em>dashboard</em></h2></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" id="add-personal-event-dashboard">+ Calendar item</button><button class="btn btn-sm" id="add-apartment-dashboard">+ Apartment</button></div></div>
+    <div id="personal-dashboard-body"></div>
+  </section>
+
+  <!-- PERSONAL CALENDAR -->
+  <section class="panel" data-panel="personal-calendar">
+    <div class="panel-header"><div><div class="label">Personal calendar</div><h2>Life <em>calendar</em></h2></div><button class="btn btn-primary btn-sm" id="add-personal-event-btn">+ New item</button></div>
+    <div id="personal-calendar-list" class="quick-list"></div>
+  </section>
+
+  <!-- APARTMENTS -->
+  <section class="panel" data-panel="apartments">
+    <div class="panel-header"><div><div class="label">Apartment search</div><h2>Apartment <em>list</em></h2></div><button class="btn btn-primary btn-sm" id="add-apartment-btn">+ Add apartment</button></div>
+    <div class="apt-toolbar"><select id="apt-status-filter"><option value="">All statuses</option><option value="watching">Watching</option><option value="tour">Tour scheduled</option><option value="applied">Applied</option><option value="favorite">Favorite</option><option value="passed">Passed</option></select><input type="number" id="apt-max-rent" placeholder="Max rent" style="max-width:140px;"><button class="btn btn-sm" id="apt-clear-filters">Clear</button></div>
+    <div class="apt-list" id="apartment-list"></div>
+  </section>
+
+  <!-- APARTMENT MAP -->
+  <section class="panel" data-panel="apartment-map">
+    <div class="panel-header"><div><div class="label">Apartment map</div><h2>Apartment <em>map</em></h2></div><button class="btn btn-primary btn-sm" id="add-apartment-map-btn">+ Add apartment</button></div>
+    <div class="apt-toolbar"><select id="apt-map-status-filter"><option value="">All statuses</option><option value="watching">Watching</option><option value="tour">Tour scheduled</option><option value="applied">Applied</option><option value="favorite">Favorite</option><option value="passed">Passed</option></select><input type="number" id="apt-map-max-rent" placeholder="Max rent" style="max-width:140px;"><button class="btn btn-sm" id="apt-map-clear-filters">Clear</button></div>
+    <div id="apartment-map-container"></div><div id="apartment-unlocated" class="unlocated-wrap" style="margin-top:14px;"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="panel" data-panel="settings">
+    <div class="panel-header">
+      <div>
+        <div class="label">Settings & data</div>
+        <h2>Workspace <em>controls</em></h2>
+      </div>
+    </div>
+
+    <div class="settings-grid">
+      <div class="setting-card">
+        <h3>Theme</h3>
+        <p>Pick what feels right.</p>
+        <div class="toggle-row">
+          <span>Dark mode</span>
+          <button class="toggle on" id="theme-toggle" aria-label="Toggle theme"></button>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <h3>Data</h3>
+        <p>Your data lives in this browser. Export to back up.</p>
+        <div class="data-buttons">
+          <button class="btn" id="export-btn">Export JSON</button>
+          <button class="btn" id="export-ical-btn">Export calendar (.ics)</button>
+          <button class="btn" id="import-btn">Import JSON</button>
+          <input type="file" id="import-file" accept=".json" style="display:none">
+          <button class="btn btn-danger" id="clear-btn">Clear all data</button>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <h3>Keyboard shortcuts</h3>
+        <p>Move faster.</p>
+        <div class="shortcuts-list">
+          <div><span class="kbd">N</span></div>
+          <div>New entry on current tab</div>
+          <div><span class="kbd">/</span></div>
+          <div>Focus search</div>
+          <div><span class="kbd">1</span>–<span class="kbd">6</span></div>
+          <div>Switch tabs</div>
+          <div><span class="kbd">Esc</span></div>
+          <div>Close any modal</div>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <h3>About</h3>
+        <p>A personal hunt tracker — no servers, no signup, no tracking. Just a file in your browser.</p>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); margin-top: 12px;">
+          v1.0 · localStorage only
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>&nbsp;</footer>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">New entry</h3>
+      <button class="modal-close" id="modal-close">×</button>
+    </div>
+    <div class="modal-tabs">
+      <button class="modal-tab active" data-mtab="overview">Overview</button>
+      <button class="modal-tab" data-mtab="contact">Contact</button>
+      <button class="modal-tab" data-mtab="notes">Notes</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-pane active" data-mpane="overview">
+        <div class="field">
+          <label for="f-name">Name</label>
+          <input type="text" id="f-name" placeholder="Mike's Electric">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-status">Status</label>
+            <select id="f-status"></select>
+          </div>
+          <div class="field">
+            <label for="f-location">Location</label>
+            <input type="text" id="f-location" placeholder="Portland, OR">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-followup">Follow-up due</label>
+            <input type="date" id="f-followup">
+          </div>
+          <div class="field">
+            <label for="f-next-action">Next action</label>
+            <input type="text" id="f-next-action" placeholder="Call back, send resume…" maxlength="80">
+          </div>
+        </div>
+        <div class="field">
+          <label>Tags</label>
+          <div class="tag-input-wrap" id="f-tags-wrap">
+            <input type="text" id="f-tag-input" placeholder="Add tag and press Enter (e.g. IBEW, referral)" maxlength="24">
+          </div>
+        </div>
+      </div>
+      <div class="modal-pane" data-mpane="contact">
+        <div class="field">
+          <label for="f-website">Website</label>
+          <input type="url" id="f-website" placeholder="https://…">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-phone">Phone</label>
+            <input type="tel" id="f-phone" placeholder="(503) …">
+          </div>
+          <div class="field">
+            <label for="f-email">Email</label>
+            <input type="email" id="f-email" placeholder="hiring@…">
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-contact-name">Contact person</label>
+          <input type="text" id="f-contact-name" placeholder="Hiring manager, referral, etc.">
+        </div>
+      </div>
+      <div class="modal-pane" data-mpane="notes">
+        <div class="field">
+          <label for="f-notes">Notes</label>
+          <textarea id="f-notes" placeholder="Referral source, last contact, anything to remember…"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+      <button class="btn btn-primary" id="modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-bg" id="detail-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="detail-title">Entry</h3>
+      <button class="modal-close" id="detail-close">×</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="detail-delete">Delete</button>
+      <button class="btn" id="detail-print">Print</button>
+      <button class="btn" id="detail-compose">Compose email</button>
+      <button class="btn" id="detail-edit">Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEMPLATE EDITOR MODAL -->
+<div class="modal-bg" id="template-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="template-title">New template</h3>
+      <button class="modal-close" data-close-modal="template-modal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="t-name">Template name</label>
+        <input type="text" id="t-name" placeholder="Cold outreach, Follow-up nudge…">
+      </div>
+      <div class="field">
+        <label for="t-subject">Subject line</label>
+        <input type="text" id="t-subject" placeholder="Apprentice opportunity — referred by…">
+      </div>
+      <div class="field">
+        <label for="t-body">Body (use merge tags)</label>
+        <textarea id="t-body" rows="10" placeholder="Hi {contact},&#10;&#10;My name is {me} — {referral} suggested I reach out about apprenticeship opportunities at {name}…"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="template-delete" style="display:none;">Delete</button>
+      <button class="btn btn-ghost" data-close-modal="template-modal">Cancel</button>
+      <button class="btn btn-primary" id="template-save">Save template</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMPOSE MODAL -->
+<div class="modal-bg" id="compose-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Compose outreach</h3>
+      <button class="modal-close" data-close-modal="compose-modal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="c-template">Template</label>
+        <select id="c-template"></select>
+      </div>
+      <div class="field">
+        <label for="c-entry">Send to</label>
+        <select id="c-entry"></select>
+      </div>
+      <div class="field">
+        <label for="c-referral">Referral (fills <span class="kbd">{referral}</span>, optional)</label>
+        <input type="text" id="c-referral" placeholder="e.g. Darryl Mollenhauer">
+      </div>
+      <div class="field">
+        <label for="c-me">Your name (fills <span class="kbd">{me}</span>)</label>
+        <input type="text" id="c-me" placeholder="Stellan">
+      </div>
+      <div class="field">
+        <label>Preview · Subject</label>
+        <input type="text" id="c-preview-subject" readonly style="opacity:0.85;">
+      </div>
+      <div class="field">
+        <label>Preview · Body</label>
+        <textarea id="c-preview-body" rows="10" readonly style="opacity:0.85;"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close-modal="compose-modal">Cancel</button>
+      <button class="btn" id="compose-copy">Copy to clipboard</button>
+      <button class="btn btn-primary" id="compose-mailto">Open in mail app</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESOURCE EDITOR MODAL -->
+<div class="modal-bg" id="resource-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="resource-title">New link</h3>
+      <button class="modal-close" data-close-modal="resource-modal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="r-name">Label</label>
+        <input type="text" id="r-name" placeholder="IBEW Local 48 waitlist">
+      </div>
+      <div class="field">
+        <label for="r-url">URL</label>
+        <input type="url" id="r-url" placeholder="https://…">
+      </div>
+      <div class="field">
+        <label for="r-note">Note (optional)</label>
+        <input type="text" id="r-note" placeholder="Currently ranked ~22">
+      </div>
+      <div class="field">
+        <label for="r-category">Category</label>
+        <select id="r-category">
+          <option value="union">Apprenticeship</option>
+          <option value="contractors">Contractors</option>
+          <option value="education">Training & education</option>
+          <option value="personal">Personal docs</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="resource-delete" style="display:none;">Delete</button>
+      <button class="btn btn-ghost" data-close-modal="resource-modal">Cancel</button>
+      <button class="btn btn-primary" id="resource-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESUME VERSION MODAL -->
+<div class="modal-bg" id="resume-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="resume-title">New resume version</h3>
+      <button class="modal-close" data-close-modal="resume-modal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="rv-name">Version name</label>
+        <input type="text" id="rv-name" placeholder="HVAC-lead v2 (May 2026)">
+      </div>
+      <div class="field">
+        <label for="rv-date">Date created</label>
+        <input type="date" id="rv-date">
+      </div>
+      <div class="field">
+        <label for="rv-url">Link to file (optional)</label>
+        <input type="url" id="rv-url" placeholder="https://drive.google.com/…">
+      </div>
+      <div class="field">
+        <label for="rv-summary">What's distinctive about this version</label>
+        <textarea id="rv-summary" rows="4" placeholder="Leads with HVAC install experience, brick masonry second, no tire tech…"></textarea>
+      </div>
+      <div class="field">
+        <label for="rv-sent">Sent to (companies/contacts, one per line)</label>
+        <textarea id="rv-sent" rows="4" placeholder="Mike's Electric — Darryl&#10;NW Electric Service — hiring@…"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="resume-delete" style="display:none;">Delete</button>
+      <button class="btn btn-ghost" data-close-modal="resume-modal">Cancel</button>
+      <button class="btn btn-primary" id="resume-save">Save</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- PERSONAL EVENT MODAL -->
+<div class="modal-bg" id="personal-event-modal"><div class="modal"><div class="modal-head"><h3 id="personal-event-title">New calendar item</h3><button class="modal-close" data-close-modal="personal-event-modal">×</button></div><div class="modal-body"><div class="field"><label for="pe-title">Title</label><input type="text" id="pe-title" placeholder="Gym, bills, appointment, move task…"></div><div class="field-row"><div class="field"><label for="pe-date">Date</label><input type="date" id="pe-date"></div><div class="field"><label for="pe-time">Time</label><input type="time" id="pe-time"></div></div><div class="field-row"><div class="field"><label for="pe-category">Category</label><select id="pe-category"><option>Personal</option><option>Apartment</option><option>Errand</option><option>Reminder</option><option>Health</option></select></div><div class="field"><label for="pe-done">Status</label><select id="pe-done"><option value="false">Open</option><option value="true">Done</option></select></div></div><div class="field"><label for="pe-note">Note</label><textarea id="pe-note" rows="4"></textarea></div></div><div class="modal-foot"><button class="btn btn-danger" id="personal-event-delete" style="display:none;">Delete</button><button class="btn btn-ghost" data-close-modal="personal-event-modal">Cancel</button><button class="btn btn-primary" id="personal-event-save">Save</button></div></div></div>
+
+<!-- APARTMENT MODAL -->
+<div class="modal-bg" id="apartment-modal"><div class="modal"><div class="modal-head"><h3 id="apartment-title">New apartment</h3><button class="modal-close" data-close-modal="apartment-modal">×</button></div><div class="modal-body"><div class="field"><label for="apt-name">Name</label><input type="text" id="apt-name" placeholder="Building or listing name"></div><div class="field"><label for="apt-location">Location</label><input type="text" id="apt-location" placeholder="Street address or neighborhood"></div><div class="field-row"><div class="field"><label for="apt-rent">Rent</label><input type="number" id="apt-rent" placeholder="1850"></div><div class="field"><label for="apt-status">Status</label><select id="apt-status"><option value="watching">Watching</option><option value="tour">Tour scheduled</option><option value="applied">Applied</option><option value="favorite">Favorite</option><option value="passed">Passed</option></select></div></div><div class="field-row"><div class="field"><label for="apt-bedrooms">Bedrooms</label><input type="text" id="apt-bedrooms" placeholder="Studio / 1 bed"></div><div class="field"><label for="apt-tour">Tour date</label><input type="date" id="apt-tour"></div></div><div class="field"><label for="apt-url">Listing URL</label><input type="url" id="apt-url" placeholder="https://…"></div><div class="field"><label for="apt-notes">Notes</label><textarea id="apt-notes" rows="5" placeholder="Parking, commute, deposit, pet policy, dealbreakers…"></textarea></div></div><div class="modal-foot"><button class="btn btn-danger" id="apartment-delete" style="display:none;">Delete</button><button class="btn btn-ghost" data-close-modal="apartment-modal">Cancel</button><button class="btn btn-primary" id="apartment-save">Save</button></div></div></div>
+
+<script>
+// ============ STATE ============
+const STATUSES = {
+  appr: [
+    { id: "researching", label: "Researching", color: "#6b6354" },
+    { id: "outreach", label: "Outreach sent", color: "#6ba3c4" },
+    { id: "responded", label: "Responded", color: "#e8c547" },
+    { id: "interview", label: "Interview", color: "#e8a857" },
+    { id: "applied", label: "Application submitted", color: "#7fb069" },
+    { id: "offer", label: "Offer", color: "#7fb069" },
+    { id: "closed", label: "Closed / pass", color: "#d97757" }
+  ],
+  mat: [
+    { id: "found", label: "Found role", color: "#6b6354" },
+    { id: "applied", label: "Applied", color: "#6ba3c4" },
+    { id: "screening", label: "Screening", color: "#e8c547" },
+    { id: "interview", label: "Interview", color: "#e8a857" },
+    { id: "offer", label: "Offer", color: "#7fb069" },
+    { id: "closed", label: "Rejected / pass", color: "#d97757" }
+  ]
+};
+
+const STORAGE_KEY = "jht_data_v1";
+
+const defaultData = () => ({
+  appr: { entries: [], agenda: [] },
+  mat: { entries: [], agenda: [] },
+  templates: [],
+  resources: [],
+  resumes: [],
+  personal: { events: [], apartments: [] },
+  bannerDismissed: null, // ISO date for current week's dismiss
+  theme: "dark",
+  myName: ""
+});
+
+let data = defaultData();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      data = { ...defaultData(), ...parsed };
+      data.appr = { entries: [], agenda: [], ...(parsed.appr || {}) };
+      data.mat = { entries: [], agenda: [], ...(parsed.mat || {}) };
+      if (!Array.isArray(data.templates)) data.templates = [];
+      if (!Array.isArray(data.resources)) data.resources = [];
+      if (!Array.isArray(data.resumes)) data.resumes = [];
+      data.personal = { events: [], apartments: [], ...(parsed.personal || {}) };
+      if (!Array.isArray(data.personal.events)) data.personal.events = [];
+      if (!Array.isArray(data.personal.apartments)) data.personal.apartments = [];
+      // Migrate: older agenda items had no `date`. Stamp today so they appear in calendar.
+      const today = (() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      })();
+      ["appr","mat"].forEach(k => {
+        data[k].agenda.forEach(item => { if (!item.date) item.date = today; });
+        data[k].entries.forEach(e => {
+          if (!Array.isArray(e.tags)) e.tags = [];
+          if (!Array.isArray(e.activity)) e.activity = [];
+          if (typeof e.nextAction !== "string") e.nextAction = "";
+        });
+      });
+      // First-run seed: give the user a couple of starter templates and resources
+      if (!data.templates.length && !data.resources.length && !parsed.templates) {
+        seedStarterContent();
+      }
+    } else {
+      seedStarterContent();
+    }
+  } catch (e) {
+    console.error("Load failed", e);
+    data = defaultData();
+  }
+  applyTheme();
+}
+
+function seedStarterContent() {
+  data.templates = [
+    {
+      id: uid(),
+      name: "Cold outreach — referral",
+      subject: "Apprentice opportunity — referred by {referral}",
+      body: "Hi {contact},\n\nMy name is {me}. {referral} suggested I reach out about apprenticeship opportunities at {name}.\n\nA bit about my background: I've worked in HVAC installation for about a year (residential and commercial), with prior experience in brick masonry and currently in tire service. I'm on the IBEW Local 48 Inside Electrical Apprenticeship waitlist and actively looking to get hands-on experience in the trade.\n\nWould you have time for a short conversation, or can I drop off a resume?\n\nThanks for your time,\n{me}",
+      createdAt: Date.now()
+    },
+    {
+      id: uid(),
+      name: "Follow-up nudge",
+      subject: "Following up — {name}",
+      body: "Hi {contact},\n\nJust wanted to follow up on my earlier note. I'm still very interested in any apprentice or helper openings at {name} and happy to come by if it'd be easier to talk in person.\n\nThanks,\n{me}",
+      createdAt: Date.now()
+    }
+  ];
+  data.resources = [
+    { id: uid(), name: "IBEW Local 48", url: "https://ibew48.com", note: "Inside electrical waitlist", category: "union", createdAt: Date.now() },
+    { id: uid(), name: "NIET", url: "https://nietc.org", note: "Northwest Institute of Electrical Technology", category: "education", createdAt: Date.now() }
+  ];
+  save();
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.error("Save failed", e);
+  }
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", data.theme === "light" ? "light" : "dark");
+  const toggle = document.getElementById("theme-toggle");
+  if (toggle) toggle.classList.toggle("on", data.theme === "dark");
+}
+
+// ============ UTILS ============
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+function escapeHtml(s) {
+  if (s == null) return "";
+  return String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function statusMeta(kind, id) {
+  return STATUSES[kind].find(s => s.id === id) || STATUSES[kind][0];
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr + "T00:00:00");
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  return Math.round((d - now) / 86400000);
+}
+
+function fmtFollowup(dateStr) {
+  if (!dateStr) return null;
+  const d = daysUntil(dateStr);
+  if (d === null) return null;
+  if (d < 0) return { text: `Follow-up overdue · ${Math.abs(d)}d`, cls: "due" };
+  if (d === 0) return { text: "Follow-up today", cls: "due" };
+  if (d <= 3) return { text: `Follow-up in ${d}d`, cls: "soon" };
+  const formatted = new Date(dateStr + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return { text: `Follow-up · ${formatted}`, cls: "" };
+}
+
+// ============ RENDER ============
+function renderAll() {
+  renderPanel("appr");
+  renderPanel("mat");
+  renderPersonalAll();
+}
+
+function renderPanel(kind) {
+  renderStats(kind);
+  renderStatusBreakdown(kind);
+  renderAgenda(kind);
+  renderEntries(kind);
+}
+
+function renderStats(kind) {
+  const entries = data[kind].entries;
+  const total = entries.length;
+  const active = entries.filter(e => !["closed", "offer"].includes(e.status)).length;
+  const due = entries.filter(e => {
+    if (!e.followup) return false;
+    return daysUntil(e.followup) <= 0;
+  }).length;
+
+  const target = 7; // midpoint of 5-10
+  const healthPct = Math.min(100, Math.round((active / target) * 100));
+  let healthLabel = "Building";
+  if (active >= 10) healthLabel = "Strong";
+  else if (active >= 5) healthLabel = "Healthy";
+  else if (active >= 2) healthLabel = "Warming up";
+
+  const container = document.getElementById(kind === "appr" ? "appr-stats" : "mat-stats");
+  container.innerHTML = `
+    <div class="stat health">
+      <div class="stat-label">Search health</div>
+      <div class="stat-value">${active}<span style="font-size:18px;color:var(--text-muted);margin-left:6px;">/${target}</span></div>
+      <div class="stat-sub">${healthLabel} · target 5–10 active</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:${healthPct}%"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Active</div>
+      <div class="stat-value">${active}</div>
+      <div class="stat-sub">In motion</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total tracked</div>
+      <div class="stat-value">${total}</div>
+      <div class="stat-sub">All time</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Follow-ups due</div>
+      <div class="stat-value" style="color:${due > 0 ? 'var(--red)' : 'var(--text)'}">${due}</div>
+      <div class="stat-sub">${due > 0 ? "Reach out today" : "All clear"}</div>
+    </div>
+  `;
+}
+
+function renderStatusBreakdown(kind) {
+  const entries = data[kind].entries;
+  const container = document.getElementById(kind === "appr" ? "appr-status-breakdown" : "mat-status-breakdown");
+  const total = entries.length || 1;
+  container.innerHTML = STATUSES[kind].map(s => {
+    const count = entries.filter(e => e.status === s.id).length;
+    const pct = (count / total) * 100;
+    return `
+      <div class="status-item">
+        <span class="status-dot" style="background:${s.color}"></span>
+        <span class="status-name">${s.label}</span>
+        <div class="status-bar"><div class="status-bar-fill" style="width:${pct}%;background:${s.color}"></div></div>
+        <span class="status-count">${count}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+// ============ CALENDAR ============
+const calState = {
+  appr: { view: "month", anchor: new Date(), selected: todayISO() },
+  mat:  { view: "month", anchor: new Date(), selected: todayISO() }
+};
+
+// ============ FILTER STATE ============
+const filterState = {
+  appr: { search: "", status: "", tag: "" },
+  mat:  { search: "", status: "", tag: "" }
+};
+
+const ACTIVITY_TYPES = [
+  { id: "outreach", label: "Outreach", short: "Outreach sent" },
+  { id: "response", label: "Response", short: "Got response" },
+  { id: "meeting",  label: "Meeting",  short: "Met / talked" },
+  { id: "note",     label: "Note",     short: "Note" }
+];
+
+function todayISO() {
+  const d = new Date();
+  return isoFromDate(d);
+}
+function isoFromDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+function dateFromISO(iso) {
+  return new Date(iso + "T00:00:00");
+}
+function sameISO(a, b) { return a === b; }
+
+// Returns all events for a given kind, indexed by ISO date
+function buildEventsByDate(kind) {
+  const map = {};
+  // 1. agenda items (manual)
+  for (const item of data[kind].agenda) {
+    if (!item.date) continue;
+    if (!map[item.date]) map[item.date] = [];
+    map[item.date].push({
+      type: "agenda",
+      id: item.id,
+      text: item.text,
+      done: !!item.done,
+      kind
+    });
+  }
+  // 2. entry follow-ups (auto-synced)
+  for (const entry of data[kind].entries) {
+    if (!entry.followup) continue;
+    if (!map[entry.followup]) map[entry.followup] = [];
+    map[entry.followup].push({
+      type: "followup",
+      id: entry.id,
+      text: `Follow up: ${entry.name}`,
+      done: false,
+      kind,
+      entryId: entry.id
+    });
+  }
+  return map;
+}
+
+function renderAgenda(kind) {
+  const st = calState[kind];
+  const titleEl = document.getElementById(`${kind}-cal-title`);
+  const bodyEl  = document.getElementById(`${kind}-cal-body`);
+  const eventsByDate = buildEventsByDate(kind);
+
+  if (st.view === "month") {
+    titleEl.textContent = st.anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    bodyEl.innerHTML = renderMonthGrid(kind, st.anchor, eventsByDate);
+  } else {
+    const ws = startOfWeek(st.anchor);
+    const we = new Date(ws); we.setDate(ws.getDate() + 6);
+    const sameMonth = ws.getMonth() === we.getMonth();
+    if (sameMonth) {
+      titleEl.textContent = `${ws.toLocaleDateString(undefined, { month: "short" })} ${ws.getDate()}–${we.getDate()}, ${ws.getFullYear()}`;
+    } else {
+      titleEl.textContent = `${ws.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${we.toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${ws.getFullYear()}`;
+    }
+    bodyEl.innerHTML = renderWeekGrid(kind, ws, eventsByDate);
+  }
+
+  // Update view button active state
+  document.querySelectorAll(`[data-cal-view="${kind}"]`).forEach(b => {
+    b.classList.toggle("active", b.dataset.view === st.view);
+  });
+
+  renderDayPanel(kind, eventsByDate);
+}
+
+function startOfWeek(d) {
+  const x = new Date(d);
+  x.setHours(0,0,0,0);
+  const day = x.getDay(); // 0 = Sunday
+  x.setDate(x.getDate() - day);
+  return x;
+}
+
+function renderMonthGrid(kind, anchor, eventsByDate) {
+  const year = anchor.getFullYear();
+  const month = anchor.getMonth();
+  const first = new Date(year, month, 1);
+  const last = new Date(year, month + 1, 0);
+  const startPad = first.getDay();
+  const today = todayISO();
+  const selected = calState[kind].selected;
+
+  const weekdays = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  let html = `<div class="cal-weekdays">${weekdays.map(w => `<div class="cal-weekday">${w}</div>`).join("")}</div>`;
+  html += `<div class="cal-grid">`;
+
+  // previous month padding
+  const prevLast = new Date(year, month, 0).getDate();
+  for (let i = startPad - 1; i >= 0; i--) {
+    const d = new Date(year, month - 1, prevLast - i);
+    html += dayCellHtml(kind, d, true, eventsByDate, today, selected);
+  }
+  // current month
+  for (let day = 1; day <= last.getDate(); day++) {
+    const d = new Date(year, month, day);
+    html += dayCellHtml(kind, d, false, eventsByDate, today, selected);
+  }
+  // next month padding to complete grid
+  const totalCells = startPad + last.getDate();
+  const trailing = (7 - (totalCells % 7)) % 7;
+  for (let i = 1; i <= trailing; i++) {
+    const d = new Date(year, month + 1, i);
+    html += dayCellHtml(kind, d, true, eventsByDate, today, selected);
+  }
+  html += `</div>`;
+  return html;
+}
+
+function dayCellHtml(kind, date, otherMonth, eventsByDate, today, selected) {
+  const iso = isoFromDate(date);
+  const events = eventsByDate[iso] || [];
+  const isToday = iso === today;
+  const isSelected = iso === selected;
+  const classes = ["cal-day"];
+  if (otherMonth) classes.push("other-month");
+  if (isToday) classes.push("today");
+  if (isSelected) classes.push("selected");
+
+  let pills = "";
+  const maxPills = 2;
+  events.slice(0, maxPills).forEach(ev => {
+    const cls = ev.type === "followup" ? "entry-followup" : (ev.done ? "done" : "");
+    pills += `<div class="cal-event-pill ${cls}" title="${escapeHtml(ev.text)}">${escapeHtml(ev.text)}</div>`;
+  });
+  if (events.length > maxPills) {
+    pills += `<div class="cal-more">+${events.length - maxPills} more</div>`;
+  }
+
+  return `
+    <div class="${classes.join(' ')}" data-cal-pick="${kind}" data-date="${iso}">
+      <div class="cal-day-num">${date.getDate()}</div>
+      ${pills}
+    </div>
+  `;
+}
+
+function renderWeekGrid(kind, weekStart, eventsByDate) {
+  const today = todayISO();
+  const weekdays = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  let html = `<div class="cal-week-grid">`;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(weekStart);
+    d.setDate(weekStart.getDate() + i);
+    const iso = isoFromDate(d);
+    const events = eventsByDate[iso] || [];
+    const isToday = iso === today;
+    let eventsHtml = "";
+    if (events.length === 0) {
+      eventsHtml = `<div style="font-size:11px;color:var(--text-muted);font-style:italic;text-align:center;margin-top:8px;">—</div>`;
+    } else {
+      events.forEach(ev => {
+        const cls = ev.type === "followup" ? "entry-followup" : (ev.done ? "done" : "");
+        const label = ev.type === "followup" ? "Follow-up" : "Action";
+        eventsHtml += `
+          <div class="cal-week-event ${cls}" data-cal-event="${kind}" data-date="${iso}" data-event-id="${ev.id}" data-event-type="${ev.type}">
+            <div class="cal-week-event-label">${label}</div>
+            ${escapeHtml(ev.text)}
+          </div>
+        `;
+      });
+    }
+    html += `
+      <div class="cal-week-day ${isToday ? 'today' : ''}" data-cal-pick="${kind}" data-date="${iso}">
+        <div class="cal-week-day-head">
+          <div class="cal-week-day-name">${weekdays[d.getDay()]}</div>
+          <div class="cal-week-day-num">${d.getDate()}</div>
+        </div>
+        <div class="cal-week-events">${eventsHtml}</div>
+      </div>
+    `;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderDayPanel(kind, eventsByDate) {
+  const selected = calState[kind].selected;
+  const panel = document.getElementById(`${kind}-day-panel`);
+  const events = eventsByDate[selected] || [];
+  const d = dateFromISO(selected);
+  const dateLabel = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+  let itemsHtml = "";
+  if (events.length === 0) {
+    itemsHtml = `<div class="day-panel-empty">Nothing scheduled.</div>`;
+  } else {
+    itemsHtml = events.map(ev => {
+      if (ev.type === "followup") {
+        return `
+          <div class="day-panel-item entry-followup">
+            <div style="flex:1;">
+              <div class="item-source">Auto · contractor follow-up</div>
+              <div>${escapeHtml(ev.text)}</div>
+            </div>
+            <button class="btn btn-sm btn-ghost" data-jump-entry="${kind}" data-id="${ev.entryId}">Open</button>
+          </div>
+        `;
+      } else {
+        return `
+          <div class="day-panel-item ${ev.done ? 'done' : ''}">
+            <div class="agenda-checkbox ${ev.done ? 'done' : ''}" data-action="toggle-agenda" data-kind="${kind}" data-id="${ev.id}"></div>
+            <div class="agenda-text">${escapeHtml(ev.text)}</div>
+            <button class="agenda-del" data-action="del-agenda" data-kind="${kind}" data-id="${ev.id}" aria-label="Delete">×</button>
+          </div>
+        `;
+      }
+    }).join("");
+  }
+
+  panel.innerHTML = `
+    <div class="day-panel-head">
+      <div class="day-panel-date">${dateLabel}</div>
+    </div>
+    <div class="day-panel-items">${itemsHtml}</div>
+    <form class="add-agenda-form" data-add-agenda="${kind}">
+      <input type="text" name="text" placeholder="Add an action for this day…" maxlength="120" required>
+      <input type="date" name="date" value="${selected}" required>
+      <button type="submit" class="btn btn-primary btn-sm">Add</button>
+    </form>
+  `;
+}
+
+function getContactStats(entry) {
+  const outreaches = (entry.activity || []).filter(a => a.type === "outreach");
+  if (!outreaches.length) return { count: 0, last: null, daysSince: null };
+  const sorted = [...outreaches].sort((a, b) => b.date.localeCompare(a.date));
+  const last = sorted[0].date;
+  return { count: outreaches.length, last, daysSince: daysUntil(last) === null ? null : -daysUntil(last) };
+}
+
+function fmtShortDate(iso) {
+  if (!iso) return "";
+  const d = dateFromISO(iso);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function applyFilter(kind, entries) {
+  const f = filterState[kind];
+  const q = f.search.trim().toLowerCase();
+  return entries.filter(e => {
+    if (f.status && e.status !== f.status) return false;
+    if (f.tag && !(e.tags || []).includes(f.tag)) return false;
+    if (q) {
+      const hay = [
+        e.name, e.location, e.contactName, e.notes,
+        e.nextAction, e.email, e.phone,
+        ...(e.tags || []),
+        ...((e.activity || []).map(a => a.text))
+      ].filter(Boolean).join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderFilterBar(kind) {
+  // Populate status dropdown
+  const statusSel = document.querySelector(`[data-filter-status="${kind}"]`);
+  const currentStatus = statusSel.value;
+  statusSel.innerHTML = `<option value="">All statuses</option>` +
+    STATUSES[kind].map(s => `<option value="${s.id}"${currentStatus === s.id ? ' selected' : ''}>${s.label}</option>`).join("");
+  statusSel.value = filterState[kind].status;
+
+  // Populate tag dropdown from all unique tags used in this kind
+  const tagSel = document.querySelector(`[data-filter-tag="${kind}"]`);
+  const allTags = new Set();
+  data[kind].entries.forEach(e => (e.tags || []).forEach(t => allTags.add(t)));
+  const sortedTags = [...allTags].sort();
+  tagSel.innerHTML = `<option value="">All tags</option>` +
+    sortedTags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  tagSel.value = filterState[kind].tag;
+
+  // Restore search value
+  const searchInput = document.querySelector(`[data-filter-search="${kind}"]`);
+  if (document.activeElement !== searchInput) searchInput.value = filterState[kind].search;
+}
+
+function renderEntries(kind) {
+  const allEntries = data[kind].entries;
+  const container = document.getElementById(kind === "appr" ? "appr-entries" : "mat-entries");
+  const statEl = document.querySelector(`[data-filter-stat="${kind}"]`);
+
+  renderFilterBar(kind);
+
+  if (!allEntries.length) {
+    container.innerHTML = `
+      <div class="entry-empty">
+        <p>No ${kind === "appr" ? "contractors" : "applications"} yet.</p>
+        <button class="btn btn-primary btn-sm" data-add="${kind}">+ Add ${kind === "appr" ? "contractor" : "application"}</button>
+      </div>
+    `;
+    statEl.textContent = "";
+    return;
+  }
+
+  const filtered = applyFilter(kind, allEntries);
+  const f = filterState[kind];
+  const hasFilter = f.search || f.status || f.tag;
+  statEl.textContent = hasFilter
+    ? `${filtered.length} of ${allEntries.length}`
+    : `${allEntries.length} total`;
+
+  if (!filtered.length) {
+    container.innerHTML = `
+      <div class="entry-empty">
+        <p>No matches for your filters.</p>
+        <button class="btn btn-sm" data-filter-clear="${kind}">Clear filters</button>
+      </div>
+    `;
+    return;
+  }
+
+  // sort: due follow-ups first, then by status (active first), then newest
+  const order = STATUSES[kind].map(s => s.id);
+  const sorted = [...filtered].sort((a, b) => {
+    const aD = a.followup ? daysUntil(a.followup) : 999;
+    const bD = b.followup ? daysUntil(b.followup) : 999;
+    if (aD <= 0 && bD > 0) return -1;
+    if (bD <= 0 && aD > 0) return 1;
+    return order.indexOf(a.status) - order.indexOf(b.status);
+  });
+
+  container.innerHTML = sorted.map(e => {
+    const s = statusMeta(kind, e.status);
+    const fu = fmtFollowup(e.followup);
+    const stats = getContactStats(e);
+    let counterCls = "";
+    let counterText = "";
+    if (stats.count === 0) {
+      counterText = "No outreach yet";
+    } else {
+      const days = stats.daysSince;
+      if (days <= 7) counterCls = "fresh";
+      else if (days >= 14) counterCls = "stale";
+      counterText = `${stats.count}× · last ${fmtShortDate(stats.last)}`;
+    }
+    return `
+      <div class="entry" data-action="view" data-kind="${kind}" data-id="${e.id}">
+        <div class="entry-head">
+          <div class="entry-name">${escapeHtml(e.name || "Untitled")}${isStale(e) ? `<span class="stale-badge">Cold</span>` : ""}</div>
+          <div class="entry-status" style="color:${s.color};border-color:${s.color}40;background:${s.color}12">${escapeHtml(s.label)}</div>
+        </div>
+        <div class="entry-meta">
+          ${e.location ? `<div class="entry-meta-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>${escapeHtml(e.location)}</div>` : ""}
+          ${e.phone ? `<div class="entry-meta-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg>${escapeHtml(e.phone)}</div>` : ""}
+          ${e.contactName ? `<div class="entry-meta-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${escapeHtml(e.contactName)}</div>` : ""}
+        </div>
+        ${e.nextAction ? `<div class="entry-next"><div class="entry-next-label">Next action</div>${escapeHtml(e.nextAction)}</div>` : ""}
+        ${(e.tags && e.tags.length) ? `<div class="entry-tags">${e.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          ${fu ? `<div class="entry-followup ${fu.cls}" style="margin:0;padding:0;border:none;">${escapeHtml(fu.text)}</div>` : `<span></span>`}
+          <span class="contact-counter ${counterCls}"><span class="contact-counter-dot"></span>${escapeHtml(counterText)}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+// ============ MODAL / FORM ============
+let modalState = { kind: null, editId: null, draftTags: [] };
+
+function renderTagPills() {
+  const wrap = document.getElementById("f-tags-wrap");
+  // Remove existing tag pills (keep the input)
+  wrap.querySelectorAll(".tag.removable").forEach(p => p.remove());
+  const input = document.getElementById("f-tag-input");
+  modalState.draftTags.forEach(t => {
+    const pill = document.createElement("span");
+    pill.className = "tag removable";
+    pill.innerHTML = `${escapeHtml(t)}<button type="button" class="tag-remove" data-tag-remove="${escapeHtml(t)}" aria-label="Remove">×</button>`;
+    wrap.insertBefore(pill, input);
+  });
+}
+
+function openModal(kind, id = null) {
+  modalState = { kind, editId: id, draftTags: [] };
+  const statusSel = document.getElementById("f-status");
+  statusSel.innerHTML = STATUSES[kind].map(s => `<option value="${s.id}">${s.label}</option>`).join("");
+
+  let entry = {
+    name: "", status: STATUSES[kind][0].id, location: "", followup: "",
+    website: "", phone: "", email: "", contactName: "", notes: "",
+    nextAction: "", tags: []
+  };
+  if (id) {
+    const found = data[kind].entries.find(e => e.id === id);
+    if (found) entry = { ...entry, ...found };
+  }
+  document.getElementById("modal-title").textContent = id
+    ? (kind === "appr" ? "Edit contractor" : "Edit application")
+    : (kind === "appr" ? "New contractor" : "New application");
+  document.getElementById("f-name").value = entry.name;
+  document.getElementById("f-status").value = entry.status;
+  document.getElementById("f-location").value = entry.location;
+  document.getElementById("f-followup").value = entry.followup;
+  document.getElementById("f-next-action").value = entry.nextAction || "";
+  document.getElementById("f-website").value = entry.website;
+  document.getElementById("f-phone").value = entry.phone;
+  document.getElementById("f-email").value = entry.email;
+  document.getElementById("f-contact-name").value = entry.contactName;
+  document.getElementById("f-notes").value = entry.notes;
+  document.getElementById("f-tag-input").value = "";
+
+  modalState.draftTags = [...(entry.tags || [])];
+  renderTagPills();
+
+  // reset modal tabs
+  document.querySelectorAll(".modal-tab").forEach(t => t.classList.toggle("active", t.dataset.mtab === "overview"));
+  document.querySelectorAll(".modal-pane").forEach(p => p.classList.toggle("active", p.dataset.mpane === "overview"));
+
+  document.getElementById("modal").classList.add("open");
+  setTimeout(() => document.getElementById("f-name").focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById("modal").classList.remove("open");
+}
+
+function saveEntry() {
+  const { kind, editId } = modalState;
+  // Commit any pending tag in the input
+  const pendingTag = document.getElementById("f-tag-input").value.trim();
+  if (pendingTag && !modalState.draftTags.includes(pendingTag)) {
+    modalState.draftTags.push(pendingTag);
+  }
+
+  const existing = editId ? data[kind].entries.find(e => e.id === editId) : null;
+  const entry = {
+    id: editId || uid(),
+    name: document.getElementById("f-name").value.trim(),
+    status: document.getElementById("f-status").value,
+    location: document.getElementById("f-location").value.trim(),
+    followup: document.getElementById("f-followup").value,
+    nextAction: document.getElementById("f-next-action").value.trim(),
+    website: document.getElementById("f-website").value.trim(),
+    phone: document.getElementById("f-phone").value.trim(),
+    email: document.getElementById("f-email").value.trim(),
+    contactName: document.getElementById("f-contact-name").value.trim(),
+    notes: document.getElementById("f-notes").value.trim(),
+    tags: [...modalState.draftTags],
+    activity: existing ? (existing.activity || []) : [],
+    createdAt: existing ? existing.createdAt : Date.now(),
+    updatedAt: Date.now()
+  };
+  if (!entry.name) {
+    document.getElementById("f-name").focus();
+    document.getElementById("f-name").style.borderColor = "var(--red)";
+    setTimeout(() => document.getElementById("f-name").style.borderColor = "", 1500);
+    return;
+  }
+  if (editId) {
+    const idx = data[kind].entries.findIndex(e => e.id === editId);
+    if (idx >= 0) data[kind].entries[idx] = entry;
+  } else {
+    data[kind].entries.push(entry);
+  }
+  save();
+  renderPanel(kind);
+  closeModal();
+}
+
+// Tag input behavior
+document.addEventListener("keydown", e => {
+  if (e.target && e.target.id === "f-tag-input") {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      const val = e.target.value.trim().replace(/,$/, "");
+      if (val && !modalState.draftTags.includes(val)) {
+        modalState.draftTags.push(val);
+        renderTagPills();
+      }
+      e.target.value = "";
+    } else if (e.key === "Backspace" && !e.target.value && modalState.draftTags.length) {
+      modalState.draftTags.pop();
+      renderTagPills();
+    }
+  }
+});
+document.addEventListener("click", e => {
+  const rm = e.target.closest("[data-tag-remove]");
+  if (rm) {
+    const tag = rm.dataset.tagRemove;
+    modalState.draftTags = modalState.draftTags.filter(t => t !== tag);
+    renderTagPills();
+  }
+});
+
+// ============ DETAIL MODAL ============
+let detailState = { kind: null, id: null };
+
+function openDetail(kind, id) {
+  const entry = data[kind].entries.find(e => e.id === id);
+  if (!entry) return;
+  detailState = { kind, id };
+  const s = statusMeta(kind, entry.status);
+  document.getElementById("detail-title").textContent = entry.name;
+  const fu = fmtFollowup(entry.followup);
+  const websiteHref = entry.website ? (entry.website.startsWith("http") ? entry.website : "https://" + entry.website) : "";
+  const stats = getContactStats(entry);
+  const today = todayISO();
+
+  let counterCls = "";
+  let counterText = "No outreach logged yet";
+  if (stats.count > 0) {
+    const days = stats.daysSince;
+    if (days <= 7) counterCls = "fresh";
+    else if (days >= 14) counterCls = "stale";
+    counterText = `${stats.count} outreach${stats.count === 1 ? "" : "es"} · last ${fmtShortDate(stats.last)} (${days}d ago)`;
+  }
+
+  // Sort activity desc
+  const activity = [...(entry.activity || [])].sort((a, b) => {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+
+  const activityHtml = activity.length
+    ? activity.map(a => {
+        const meta = ACTIVITY_TYPES.find(t => t.id === a.type) || ACTIVITY_TYPES[3];
+        return `
+          <div class="activity-item">
+            <div class="activity-date">${fmtShortDate(a.date)}</div>
+            <div class="activity-body">
+              <span class="activity-type ${meta.id}">${meta.label}</span>
+              <span class="activity-text">${escapeHtml(a.text)}</span>
+            </div>
+            <button class="activity-del" data-activity-del="${a.id}" aria-label="Delete">×</button>
+          </div>
+        `;
+      }).join("")
+    : `<div class="activity-empty">No activity yet. Log your first outreach below.</div>`;
+
+  document.getElementById("detail-body").innerHTML = `
+    <div class="detail-section">
+      <div class="detail-label">Status</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="entry-status" style="display:inline-block;color:${s.color};border:1px solid ${s.color}40;background:${s.color}12">${escapeHtml(s.label)}</div>
+        <span class="contact-counter ${counterCls}"><span class="contact-counter-dot"></span>${escapeHtml(counterText)}</span>
+      </div>
+    </div>
+    ${entry.nextAction ? `<div class="detail-section"><div class="detail-label">Next action</div><div class="detail-value" style="padding:8px 10px;background:var(--bg-elev);border-left:2px solid var(--accent);">${escapeHtml(entry.nextAction)}</div></div>` : ""}
+    ${(entry.tags && entry.tags.length) ? `<div class="detail-section"><div class="detail-label">Tags</div><div>${entry.tags.map(t => `<span class="tag" style="margin-right:4px;">${escapeHtml(t)}</span>`).join("")}</div></div>` : ""}
+    ${entry.location ? `<div class="detail-section"><div class="detail-label">Location</div><div class="detail-value">${escapeHtml(entry.location)}</div></div>` : ""}
+    ${fu ? `<div class="detail-section"><div class="detail-label">Follow-up</div><div class="detail-value" ${fu.cls === 'due' ? 'style="color:var(--red)"' : ''}>${escapeHtml(fu.text)}</div></div>` : ""}
+    ${entry.contactName ? `<div class="detail-section"><div class="detail-label">Contact</div><div class="detail-value">${escapeHtml(entry.contactName)}</div></div>` : ""}
+    ${entry.phone ? `<div class="detail-section"><div class="detail-label">Phone</div><div class="detail-value"><a href="tel:${escapeHtml(entry.phone)}">${escapeHtml(entry.phone)}</a></div></div>` : ""}
+    ${entry.email ? `<div class="detail-section"><div class="detail-label">Email</div><div class="detail-value"><a href="mailto:${escapeHtml(entry.email)}">${escapeHtml(entry.email)}</a></div></div>` : ""}
+    ${entry.website ? `<div class="detail-section"><div class="detail-label">Website</div><div class="detail-value"><a href="${escapeHtml(websiteHref)}" target="_blank" rel="noopener">${escapeHtml(entry.website)}</a></div></div>` : ""}
+    ${entry.notes ? `<div class="detail-section"><div class="detail-label">Notes</div><div class="detail-value" style="white-space:pre-wrap">${escapeHtml(entry.notes)}</div></div>` : ""}
+
+    <div class="activity-section">
+      <div class="activity-head">
+        <h4>Activity log</h4>
+        <span class="activity-count">${activity.length} item${activity.length === 1 ? "" : "s"}</span>
+      </div>
+      <form class="activity-form" data-activity-add="1">
+        <select name="type">
+          ${ACTIVITY_TYPES.map(t => `<option value="${t.id}">${t.label}</option>`).join("")}
+        </select>
+        <input type="text" name="text" placeholder="e.g. Called, left voicemail" maxlength="180" required>
+        <input type="date" name="date" value="${today}" required>
+        <button type="submit" class="btn btn-primary btn-sm">Log</button>
+      </form>
+      <div class="activity-list">${activityHtml}</div>
+    </div>
+  `;
+  document.getElementById("detail-modal").classList.add("open");
+}
+
+function closeDetail() {
+  document.getElementById("detail-modal").classList.remove("open");
+}
+
+// ============ EVENT HANDLERS ============
+// Tabs
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    document.querySelector(`.panel[data-panel="${t.dataset.tab}"]`).classList.add("active");
+    if (t.dataset.tab === "apartment-map") setTimeout(renderApartmentMap, 80);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+// Modal tabs
+document.querySelectorAll(".modal-tab").forEach(t => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".modal-tab").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".modal-pane").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    document.querySelector(`.modal-pane[data-mpane="${t.dataset.mtab}"]`).classList.add("active");
+  });
+});
+
+// Modal controls
+document.getElementById("modal-close").addEventListener("click", closeModal);
+document.getElementById("modal-cancel").addEventListener("click", closeModal);
+document.getElementById("modal-save").addEventListener("click", saveEntry);
+document.getElementById("modal").addEventListener("click", e => {
+  if (e.target.id === "modal") closeModal();
+});
+
+// Detail controls
+document.getElementById("detail-close").addEventListener("click", closeDetail);
+document.getElementById("detail-modal").addEventListener("click", e => {
+  if (e.target.id === "detail-modal") closeDetail();
+});
+document.getElementById("detail-edit").addEventListener("click", () => {
+  const { kind, id } = detailState;
+  closeDetail();
+  openModal(kind, id);
+});
+document.getElementById("detail-delete").addEventListener("click", () => {
+  const { kind, id } = detailState;
+  const entry = data[kind].entries.find(e => e.id === id);
+  if (!entry) return;
+  if (confirm(`Delete "${entry.name}"? This can't be undone.`)) {
+    data[kind].entries = data[kind].entries.filter(e => e.id !== id);
+    save();
+    renderPanel(kind);
+    closeDetail();
+  }
+});
+
+// Quick add — opens add for active tab
+document.getElementById("quick-add-btn").addEventListener("click", () => {
+  const active = document.querySelector(".tab.active").dataset.tab;
+  if (active === "appr" || active === "apprenticeship") openModal("appr");
+  else if (active === "material") openModal("mat");
+  else openModal("appr");
+});
+
+// Delegate clicks
+document.body.addEventListener("click", e => {
+  const addBtn = e.target.closest("[data-add]");
+  if (addBtn) {
+    openModal(addBtn.dataset.add);
+    return;
+  }
+  const entry = e.target.closest("[data-action='view']");
+  if (entry) {
+    openDetail(entry.dataset.kind, entry.dataset.id);
+    return;
+  }
+  const cb = e.target.closest("[data-action='toggle-agenda']");
+  if (cb) {
+    const item = data[cb.dataset.kind].agenda.find(a => a.id === cb.dataset.id);
+    if (item) { item.done = !item.done; save(); renderAgenda(cb.dataset.kind); }
+    return;
+  }
+  const del = e.target.closest("[data-action='del-agenda']");
+  if (del) {
+    data[del.dataset.kind].agenda = data[del.dataset.kind].agenda.filter(a => a.id !== del.dataset.id);
+    save();
+    renderAgenda(del.dataset.kind);
+    return;
+  }
+});
+
+// Agenda add — now driven by per-day form
+document.body.addEventListener("submit", e => {
+  const form = e.target.closest("form[data-add-agenda]");
+  if (!form) return;
+  e.preventDefault();
+  const kind = form.dataset.addAgenda;
+  const fd = new FormData(form);
+  const text = (fd.get("text") || "").toString().trim();
+  const date = (fd.get("date") || "").toString();
+  if (!text || !date) return;
+  data[kind].agenda.push({
+    id: uid(),
+    text,
+    date,
+    done: false,
+    createdAt: Date.now()
+  });
+  save();
+  // Jump calendar to that date so user sees it land
+  calState[kind].selected = date;
+  calState[kind].anchor = dateFromISO(date);
+  renderAgenda(kind);
+});
+
+// Calendar nav (prev/next)
+document.body.addEventListener("click", e => {
+  const nav = e.target.closest("[data-cal-nav]");
+  if (nav) {
+    const kind = nav.dataset.calNav;
+    const dir = parseInt(nav.dataset.dir, 10);
+    const st = calState[kind];
+    const a = new Date(st.anchor);
+    if (st.view === "month") a.setMonth(a.getMonth() + dir);
+    else a.setDate(a.getDate() + 7 * dir);
+    st.anchor = a;
+    renderAgenda(kind);
+    return;
+  }
+  const today = e.target.closest("[data-cal-today]");
+  if (today) {
+    const kind = today.dataset.calToday;
+    calState[kind].anchor = new Date();
+    calState[kind].selected = todayISO();
+    renderAgenda(kind);
+    return;
+  }
+  const viewBtn = e.target.closest("[data-cal-view]");
+  if (viewBtn) {
+    const kind = viewBtn.dataset.calView;
+    calState[kind].view = viewBtn.dataset.view;
+    renderAgenda(kind);
+    return;
+  }
+  const pick = e.target.closest("[data-cal-pick]");
+  if (pick) {
+    const kind = pick.dataset.calPick;
+    calState[kind].selected = pick.dataset.date;
+    renderAgenda(kind);
+    return;
+  }
+  const jump = e.target.closest("[data-jump-entry]");
+  if (jump) {
+    const kind = jump.dataset.jumpEntry;
+    const id = jump.dataset.id;
+    openDetail(kind, id);
+    return;
+  }
+});
+
+// Theme toggle
+document.getElementById("theme-toggle").addEventListener("click", () => {
+  data.theme = data.theme === "dark" ? "light" : "dark";
+  applyTheme();
+  save();
+});
+
+// Data export
+document.getElementById("export-btn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `job-hunt-tracker-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Data import
+document.getElementById("import-btn").addEventListener("click", () => {
+  document.getElementById("import-file").click();
+});
+document.getElementById("import-file").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!parsed.appr || !parsed.mat) throw new Error("Bad format");
+      if (confirm("Replace current data with imported file?")) {
+        data = { ...defaultData(), ...parsed };
+        save();
+        applyTheme();
+        renderAll();
+      }
+    } catch (err) {
+      alert("Couldn't read that file. Make sure it's a JSON export from this app.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+// Clear
+document.getElementById("clear-btn").addEventListener("click", () => {
+  if (confirm("Erase ALL contractors, applications, and agenda items? This can't be undone.")) {
+    if (confirm("Really? This is permanent.")) {
+      data = defaultData();
+      save();
+      applyTheme();
+      renderAll();
+    }
+  }
+});
+
+// ============ FILTER HANDLERS ============
+["appr", "mat"].forEach(kind => {
+  const searchInput = document.querySelector(`[data-filter-search="${kind}"]`);
+  const statusSel = document.querySelector(`[data-filter-status="${kind}"]`);
+  const tagSel = document.querySelector(`[data-filter-tag="${kind}"]`);
+  searchInput.addEventListener("input", e => {
+    filterState[kind].search = e.target.value;
+    renderEntries(kind);
+  });
+  statusSel.addEventListener("change", e => {
+    filterState[kind].status = e.target.value;
+    renderEntries(kind);
+  });
+  tagSel.addEventListener("change", e => {
+    filterState[kind].tag = e.target.value;
+    renderEntries(kind);
+  });
+});
+
+document.body.addEventListener("click", e => {
+  const clear = e.target.closest("[data-filter-clear]");
+  if (clear) {
+    const kind = clear.dataset.filterClear;
+    filterState[kind] = { search: "", status: "", tag: "" };
+    document.querySelector(`[data-filter-search="${kind}"]`).value = "";
+    renderEntries(kind);
+  }
+});
+
+// ============ ACTIVITY LOG HANDLERS ============
+document.body.addEventListener("submit", e => {
+  const form = e.target.closest("form[data-activity-add]");
+  if (!form) return;
+  e.preventDefault();
+  const { kind, id } = detailState;
+  if (!kind || !id) return;
+  const fd = new FormData(form);
+  const type = fd.get("type") || "note";
+  const text = (fd.get("text") || "").toString().trim();
+  const date = (fd.get("date") || "").toString();
+  if (!text || !date) return;
+  const entry = data[kind].entries.find(e => e.id === id);
+  if (!entry) return;
+  if (!Array.isArray(entry.activity)) entry.activity = [];
+  entry.activity.push({
+    id: uid(),
+    type,
+    text,
+    date,
+    createdAt: Date.now()
+  });
+  entry.updatedAt = Date.now();
+  save();
+  openDetail(kind, id); // re-render detail
+  renderEntries(kind);  // refresh card (contact counter)
+});
+
+document.body.addEventListener("click", e => {
+  const del = e.target.closest("[data-activity-del]");
+  if (!del) return;
+  const { kind, id } = detailState;
+  if (!kind || !id) return;
+  const entry = data[kind].entries.find(x => x.id === id);
+  if (!entry) return;
+  entry.activity = (entry.activity || []).filter(a => a.id !== del.dataset.activityDel);
+  save();
+  openDetail(kind, id);
+  renderEntries(kind);
+});
+
+// ============ DRAG-TO-RESCHEDULE ============
+let dragState = null;
+
+document.body.addEventListener("dragstart", e => {
+  const pill = e.target.closest(".cal-event-pill, .cal-week-event");
+  if (!pill) return;
+  // Find which event this is by looking at the day cell it sits in (month view)
+  // or the cal-week-event itself (week view)
+  let kind, dateFrom, eventType, eventId;
+  if (pill.classList.contains("cal-week-event")) {
+    kind = pill.dataset.calEvent;
+    dateFrom = pill.dataset.date;
+    eventType = pill.dataset.eventType;
+    eventId = pill.dataset.eventId;
+  } else {
+    // Month view pill — find its parent day cell
+    const cell = pill.closest("[data-cal-pick]");
+    if (!cell) return;
+    kind = cell.dataset.calPick;
+    dateFrom = cell.dataset.date;
+    // Determine which event within that day this pill represents by index
+    const pills = [...cell.querySelectorAll(".cal-event-pill")];
+    const idx = pills.indexOf(pill);
+    const eventsByDate = buildEventsByDate(kind);
+    const events = eventsByDate[dateFrom] || [];
+    const ev = events[idx];
+    if (!ev) return;
+    eventType = ev.type;
+    eventId = ev.id;
+  }
+  dragState = { kind, dateFrom, eventType, eventId };
+  pill.classList.add("dragging");
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+});
+
+document.body.addEventListener("dragend", e => {
+  document.querySelectorAll(".dragging").forEach(el => el.classList.remove("dragging"));
+  document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+  dragState = null;
+});
+
+document.body.addEventListener("dragover", e => {
+  if (!dragState) return;
+  const cell = e.target.closest("[data-cal-pick]");
+  if (cell && cell.dataset.calPick === dragState.kind) {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+  }
+});
+
+document.body.addEventListener("dragenter", e => {
+  if (!dragState) return;
+  const cell = e.target.closest("[data-cal-pick]");
+  if (cell && cell.dataset.calPick === dragState.kind) {
+    document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+    cell.classList.add("drag-over");
+  }
+});
+
+document.body.addEventListener("dragleave", e => {
+  // Only clear if we're truly leaving (not just crossing children)
+  const cell = e.target.closest("[data-cal-pick]");
+  if (cell && !cell.contains(e.relatedTarget)) {
+    cell.classList.remove("drag-over");
+  }
+});
+
+document.body.addEventListener("drop", e => {
+  if (!dragState) return;
+  const cell = e.target.closest("[data-cal-pick]");
+  if (!cell || cell.dataset.calPick !== dragState.kind) return;
+  e.preventDefault();
+  const dateTo = cell.dataset.date;
+  if (dateTo === dragState.dateFrom) { dragState = null; return; }
+
+  const { kind, eventType, eventId } = dragState;
+  if (eventType === "agenda") {
+    const item = data[kind].agenda.find(a => a.id === eventId);
+    if (item) { item.date = dateTo; save(); }
+  } else if (eventType === "followup") {
+    const entry = data[kind].entries.find(x => x.id === eventId);
+    if (entry) { entry.followup = dateTo; entry.updatedAt = Date.now(); save(); }
+  }
+  calState[kind].selected = dateTo;
+  document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+  dragState = null;
+  renderPanel(kind);
+});
+
+// ============ iCAL EXPORT ============
+function buildIcs() {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Job Hunt Tracker//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH"
+  ];
+  const stamp = (() => {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  })();
+  function escIcs(s) {
+    return (s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  }
+  function dateOnly(iso) {
+    return iso.replace(/-/g, "");
+  }
+  function nextDay(iso) {
+    const d = dateFromISO(iso);
+    d.setDate(d.getDate() + 1);
+    return isoFromDate(d).replace(/-/g, "");
+  }
+
+  ["appr","mat"].forEach(kind => {
+    const kindLabel = kind === "appr" ? "Apprenticeship" : "Material handler";
+    // Entry follow-ups
+    data[kind].entries.forEach(e => {
+      if (!e.followup) return;
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:followup-${e.id}@jobhunt.local`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${dateOnly(e.followup)}`,
+        `DTEND;VALUE=DATE:${nextDay(e.followup)}`,
+        `SUMMARY:[${kindLabel}] Follow up: ${escIcs(e.name)}`,
+        `DESCRIPTION:${escIcs([e.nextAction, e.contactName, e.phone, e.email].filter(Boolean).join(" · "))}`,
+        "END:VEVENT"
+      );
+    });
+    // Agenda items
+    data[kind].agenda.forEach(a => {
+      if (!a.date) return;
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:agenda-${a.id}@jobhunt.local`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${dateOnly(a.date)}`,
+        `DTEND;VALUE=DATE:${nextDay(a.date)}`,
+        `SUMMARY:[${kindLabel}] ${escIcs(a.text)}`,
+        a.done ? "STATUS:COMPLETED" : "STATUS:CONFIRMED",
+        "END:VEVENT"
+      );
+    });
+  });
+
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}
+
+document.getElementById("export-ical-btn").addEventListener("click", () => {
+  const ics = buildIcs();
+  const blob = new Blob([ics], { type: "text/calendar" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `job-hunt-tracker-${new Date().toISOString().slice(0,10)}.ics`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ============ KEYBOARD SHORTCUTS ============
+function isTypingTarget(el) {
+  if (!el) return false;
+  const tag = (el.tagName || "").toLowerCase();
+  return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
+}
+
+document.addEventListener("keydown", e => {
+  // Don't trigger shortcuts while typing
+  if (isTypingTarget(e.target)) return;
+  // Don't trigger if modifier keys held
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const modalOpen = document.getElementById("modal").classList.contains("open")
+                 || document.getElementById("detail-modal").classList.contains("open");
+
+  if (e.key === "/") {
+    e.preventDefault();
+    const activeTab = document.querySelector(".tab.active").dataset.tab;
+    if (activeTab === "apprenticeship" || activeTab === "material") {
+      const kind = activeTab === "apprenticeship" ? "appr" : "mat";
+      document.querySelector(`[data-filter-search="${kind}"]`).focus();
+    }
+    return;
+  }
+
+  if (modalOpen) return;
+
+  if (e.key === "n" || e.key === "N") {
+    e.preventDefault();
+    const activeTab = document.querySelector(".tab.active").dataset.tab;
+    if (activeTab === "apprenticeship") openModal("appr");
+    else if (activeTab === "material") openModal("mat");
+    else if (activeTab === "templates") openTemplateEditor();
+    else if (activeTab === "resources") openResourceEditor();
+    return;
+  }
+
+  if (/^[1-6]$/.test(e.key)) {
+    const idx = parseInt(e.key, 10) - 1;
+    const tabs = document.querySelectorAll(".tab");
+    if (tabs[idx]) tabs[idx].click();
+    return;
+  }
+});
+
+// Esc to close modals
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeModal();
+    closeDetail();
+  }
+});
+
+// ============ STALE / GOING-COLD HELPER ============
+// Returns true if entry is in "outreach"-like status and has had no response logged for 10+ days
+function isStale(entry) {
+  const stat = entry.status;
+  const isPending = stat === "outreach" || stat === "applied" || stat === "screening";
+  if (!isPending) return false;
+  const activity = entry.activity || [];
+  const lastOutreach = activity.filter(a => a.type === "outreach").sort((a,b) => b.date.localeCompare(a.date))[0];
+  const lastResponse = activity.filter(a => a.type === "response").sort((a,b) => b.date.localeCompare(a.date))[0];
+  // If they responded after last outreach, not stale
+  if (lastResponse && lastOutreach && lastResponse.date >= lastOutreach.date) return false;
+  // Use last outreach date, or fallback to updatedAt/createdAt
+  let referenceISO = null;
+  if (lastOutreach) referenceISO = lastOutreach.date;
+  else if (entry.updatedAt) referenceISO = isoFromDate(new Date(entry.updatedAt));
+  else if (entry.createdAt) referenceISO = isoFromDate(new Date(entry.createdAt));
+  if (!referenceISO) return false;
+  const daysSince = -daysUntil(referenceISO);
+  return daysSince >= 10;
+}
+
+// ============ WEEKLY REVIEW BANNER ============
+function getWeekIso() {
+  // Return ISO date of the most recent Monday (or today if Monday)
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  const day = d.getDay(); // 0=Sun, 1=Mon...
+  const diff = (day === 0 ? -6 : 1 - day);
+  d.setDate(d.getDate() + diff);
+  return isoFromDate(d);
+}
+
+function renderWeeklyBanner() {
+  const container = document.getElementById("weekly-banner");
+  const today = new Date();
+  const isMonday = today.getDay() === 1;
+  const weekIso = getWeekIso();
+  // Show banner Monday or Tuesday, or any day if there are overdue follow-ups
+  const dayOfWeek = today.getDay();
+  const showByDay = dayOfWeek === 1 || dayOfWeek === 2;
+
+  // Count overdue follow-ups
+  const allEntries = [...data.appr.entries, ...data.mat.entries];
+  const overdue = allEntries.filter(e => e.followup && daysUntil(e.followup) < 0).length;
+  const dueToday = allEntries.filter(e => e.followup && daysUntil(e.followup) === 0).length;
+  const staleCount = allEntries.filter(e => isStale(e)).length;
+
+  // Stats for last 7 days
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const sevenIso = isoFromDate(sevenDaysAgo);
+  let outreachCount = 0, responseCount = 0;
+  allEntries.forEach(e => {
+    (e.activity || []).forEach(a => {
+      if (a.date >= sevenIso) {
+        if (a.type === "outreach") outreachCount++;
+        if (a.type === "response") responseCount++;
+      }
+    });
+  });
+
+  // Only show if there's something to say AND user hasn't dismissed this week
+  const hasNews = overdue > 0 || dueToday > 0 || staleCount > 0 || outreachCount > 0 || responseCount > 0;
+  if (!hasNews) { container.innerHTML = ""; return; }
+  if (!showByDay && overdue === 0 && staleCount === 0) { container.innerHTML = ""; return; }
+  if (data.bannerDismissed === weekIso) { container.innerHTML = ""; return; }
+
+  let headline = "Weekly review";
+  let message = "Here's where things stand.";
+  if (isMonday) { headline = "Good Monday."; message = "Quick look at last week and what's open."; }
+  else if (overdue > 0) { headline = "Heads up."; message = `You have ${overdue} overdue follow-up${overdue === 1 ? "" : "s"} to triage.`; }
+  else if (staleCount > 0) { headline = "Some entries are going cold."; message = `${staleCount} contact${staleCount === 1 ? "" : "s"} haven't been touched in 10+ days.`; }
+
+  container.innerHTML = `
+    <div class="weekly-banner">
+      <button class="banner-dismiss" id="banner-dismiss" aria-label="Dismiss for this week">×</button>
+      <div>
+        <h4>${escapeHtml(headline)}</h4>
+        <p>${escapeHtml(message)}</p>
+        <div class="banner-stats">
+          <div class="banner-stat">
+            <span class="banner-stat-num">${outreachCount}</span>
+            <span class="banner-stat-label">Outreaches · 7d</span>
+          </div>
+          <div class="banner-stat">
+            <span class="banner-stat-num">${responseCount}</span>
+            <span class="banner-stat-label">Responses · 7d</span>
+          </div>
+          <div class="banner-stat">
+            <span class="banner-stat-num" style="color:${overdue > 0 ? 'var(--red)' : 'var(--accent)'}">${overdue}</span>
+            <span class="banner-stat-label">Overdue</span>
+          </div>
+          <div class="banner-stat">
+            <span class="banner-stat-num" style="color:${staleCount > 0 ? 'var(--red)' : 'var(--accent)'}">${staleCount}</span>
+            <span class="banner-stat-label">Going cold</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="banner-triage">Open pipeline</button>
+    </div>
+  `;
+  document.getElementById("banner-dismiss").addEventListener("click", () => {
+    data.bannerDismissed = weekIso;
+    save();
+    container.innerHTML = "";
+  });
+  document.getElementById("banner-triage").addEventListener("click", () => {
+    const tab = document.querySelector('.tab[data-tab="pipeline"]');
+    if (tab) tab.click();
+  });
+}
+
+// ============ KANBAN / PIPELINE ============
+// Unified status columns. Each kind's statuses map onto these buckets.
+const PIPELINE_COLS = [
+  { id: "researching", label: "Researching", color: "#6b6354", appr: ["researching"], mat: ["found"] },
+  { id: "outreach",    label: "Outreach",    color: "#6ba3c4", appr: ["outreach"],    mat: ["applied"] },
+  { id: "responded",   label: "Responded",   color: "#e8c547", appr: ["responded"],   mat: ["screening"] },
+  { id: "interview",   label: "Interview",   color: "#e8a857", appr: ["interview"],   mat: ["interview"] },
+  { id: "advanced",    label: "Application / Offer", color: "#7fb069", appr: ["applied","offer"], mat: ["offer"] },
+  { id: "closed",      label: "Closed",      color: "#d97757", appr: ["closed"],      mat: ["closed"] }
+];
+
+function colForStatus(kind, status) {
+  return PIPELINE_COLS.find(c => c[kind].includes(status));
+}
+
+function renderPipeline() {
+  const kindFilter = document.getElementById("pipe-kind-filter").value;
+  const board = document.getElementById("kanban-board");
+  let all = [];
+  if (!kindFilter || kindFilter === "appr") {
+    all.push(...data.appr.entries.map(e => ({ ...e, _kind: "appr" })));
+  }
+  if (!kindFilter || kindFilter === "mat") {
+    all.push(...data.mat.entries.map(e => ({ ...e, _kind: "mat" })));
+  }
+
+  board.innerHTML = PIPELINE_COLS.map(col => {
+    const cards = all.filter(e => col[e._kind].includes(e.status));
+    cards.sort((a, b) => {
+      const aD = a.followup ? daysUntil(a.followup) : 999;
+      const bD = b.followup ? daysUntil(b.followup) : 999;
+      return aD - bD;
+    });
+    const cardsHtml = cards.length
+      ? cards.map(e => {
+          const fu = fmtFollowup(e.followup);
+          const stale = isStale(e);
+          return `
+            <div class="kanban-card" draggable="true" data-kanban-card data-kind="${e._kind}" data-id="${e.id}">
+              <div class="kanban-card-name">${escapeHtml(e.name)}${stale ? `<span class="stale-badge">Cold</span>` : ""}</div>
+              <div class="kanban-card-meta">
+                <span class="kanban-card-kind">${e._kind === "appr" ? "Apprentice" : "Material"}</span>
+                ${fu ? `<span class="kanban-card-fu ${fu.cls}">${escapeHtml(fu.text)}</span>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `<div class="kanban-empty-col">—</div>`;
+    return `
+      <div class="kanban-col" data-kanban-col="${col.id}">
+        <div class="kanban-col-head">
+          <div class="kanban-col-title">
+            <span class="kanban-col-dot" style="background:${col.color}"></span>
+            ${col.label}
+          </div>
+          <span class="kanban-col-count">${cards.length}</span>
+        </div>
+        <div class="kanban-col-body">${cardsHtml}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+document.getElementById("pipe-kind-filter").addEventListener("change", renderPipeline);
+
+// Kanban drag-drop
+let kanbanDrag = null;
+document.body.addEventListener("dragstart", e => {
+  const card = e.target.closest("[data-kanban-card]");
+  if (!card) return;
+  kanbanDrag = { kind: card.dataset.kind, id: card.dataset.id };
+  card.classList.add("dragging");
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+});
+document.body.addEventListener("dragend", () => {
+  document.querySelectorAll("[data-kanban-card].dragging").forEach(c => c.classList.remove("dragging"));
+  document.querySelectorAll("[data-kanban-col].drag-over").forEach(c => c.classList.remove("drag-over"));
+  kanbanDrag = null;
+});
+document.body.addEventListener("dragover", e => {
+  if (!kanbanDrag) return;
+  const col = e.target.closest("[data-kanban-col]");
+  if (col) {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+  }
+});
+document.body.addEventListener("dragenter", e => {
+  if (!kanbanDrag) return;
+  const col = e.target.closest("[data-kanban-col]");
+  if (col) {
+    document.querySelectorAll("[data-kanban-col].drag-over").forEach(c => c.classList.remove("drag-over"));
+    col.classList.add("drag-over");
+  }
+});
+document.body.addEventListener("dragleave", e => {
+  const col = e.target.closest("[data-kanban-col]");
+  if (col && !col.contains(e.relatedTarget)) col.classList.remove("drag-over");
+});
+document.body.addEventListener("drop", e => {
+  if (!kanbanDrag) return;
+  const col = e.target.closest("[data-kanban-col]");
+  if (!col) return;
+  e.preventDefault();
+  const { kind, id } = kanbanDrag;
+  const colId = col.dataset.kanbanCol;
+  const colDef = PIPELINE_COLS.find(c => c.id === colId);
+  if (!colDef) return;
+  const entry = data[kind].entries.find(x => x.id === id);
+  if (!entry) return;
+  // Only move if not already in this bucket
+  if (!colDef[kind].includes(entry.status)) {
+    // Pick the first status in the target bucket for this kind
+    entry.status = colDef[kind][0];
+    entry.updatedAt = Date.now();
+    save();
+  }
+  kanbanDrag = null;
+  document.querySelectorAll("[data-kanban-col].drag-over").forEach(c => c.classList.remove("drag-over"));
+  renderPipeline();
+  renderEntries(kind);
+});
+
+// Click a kanban card to open detail
+document.body.addEventListener("click", e => {
+  const card = e.target.closest("[data-kanban-card]");
+  if (card) {
+    openDetail(card.dataset.kind, card.dataset.id);
+  }
+});
+
+// ============ TEMPLATES ============
+let templateEditState = { editId: null };
+
+function renderTemplates() {
+  const container = document.getElementById("template-list");
+  if (!data.templates.length) {
+    container.innerHTML = `<div class="empty-state"><p>No templates yet.</p><button class="btn btn-primary btn-sm" id="empty-add-template">+ Create your first template</button></div>`;
+    const b = document.getElementById("empty-add-template");
+    if (b) b.addEventListener("click", () => openTemplateEditor());
+    return;
+  }
+  container.innerHTML = data.templates.map(t => `
+    <div class="template-card">
+      <div class="template-info">
+        <h4>${escapeHtml(t.name)}</h4>
+        <p>Subject: ${escapeHtml(t.subject || "(none)")}</p>
+        <div class="template-preview">${escapeHtml(t.body)}</div>
+      </div>
+      <div class="template-actions">
+        <button class="btn btn-sm" data-template-compose="${t.id}">Compose</button>
+        <button class="btn btn-sm btn-ghost" data-template-edit="${t.id}">Edit</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function openTemplateEditor(id = null) {
+  templateEditState.editId = id;
+  const t = id ? data.templates.find(x => x.id === id) : { name: "", subject: "", body: "" };
+  if (!t) return;
+  document.getElementById("template-title").textContent = id ? "Edit template" : "New template";
+  document.getElementById("t-name").value = t.name;
+  document.getElementById("t-subject").value = t.subject;
+  document.getElementById("t-body").value = t.body;
+  document.getElementById("template-delete").style.display = id ? "inline-flex" : "none";
+  document.getElementById("template-modal").classList.add("open");
+}
+
+document.getElementById("add-template-btn").addEventListener("click", () => openTemplateEditor());
+
+document.getElementById("template-save").addEventListener("click", () => {
+  const name = document.getElementById("t-name").value.trim();
+  const subject = document.getElementById("t-subject").value.trim();
+  const body = document.getElementById("t-body").value;
+  if (!name) {
+    document.getElementById("t-name").focus();
+    return;
+  }
+  if (templateEditState.editId) {
+    const t = data.templates.find(x => x.id === templateEditState.editId);
+    if (t) { t.name = name; t.subject = subject; t.body = body; t.updatedAt = Date.now(); }
+  } else {
+    data.templates.push({ id: uid(), name, subject, body, createdAt: Date.now() });
+  }
+  save();
+  document.getElementById("template-modal").classList.remove("open");
+  renderTemplates();
+});
+
+document.getElementById("template-delete").addEventListener("click", () => {
+  if (!templateEditState.editId) return;
+  if (!confirm("Delete this template?")) return;
+  data.templates = data.templates.filter(t => t.id !== templateEditState.editId);
+  save();
+  document.getElementById("template-modal").classList.remove("open");
+  renderTemplates();
+});
+
+document.body.addEventListener("click", e => {
+  const editBtn = e.target.closest("[data-template-edit]");
+  if (editBtn) openTemplateEditor(editBtn.dataset.templateEdit);
+  const composeBtn = e.target.closest("[data-template-compose]");
+  if (composeBtn) openCompose({ templateId: composeBtn.dataset.templateCompose });
+});
+
+// ============ COMPOSE EMAIL ============
+let composeState = { templateId: null, kind: null, entryId: null };
+
+function openCompose({ templateId = null, kind = null, entryId = null } = {}) {
+  if (!data.templates.length) {
+    alert("Create a template first.");
+    document.querySelector('.tab[data-tab="templates"]').click();
+    return;
+  }
+  composeState = { templateId, kind, entryId };
+
+  // Populate template dropdown
+  const tSel = document.getElementById("c-template");
+  tSel.innerHTML = data.templates.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join("");
+  if (templateId) tSel.value = templateId;
+
+  // Populate entry dropdown (everyone with email or that we'd send to)
+  const eSel = document.getElementById("c-entry");
+  const allEntries = [
+    ...data.appr.entries.map(e => ({ ...e, _kind: "appr" })),
+    ...data.mat.entries.map(e => ({ ...e, _kind: "mat" }))
+  ];
+  eSel.innerHTML = `<option value="">— Select recipient —</option>` + allEntries.map(e => `<option value="${e._kind}:${e.id}">${escapeHtml(e.name)}${e.contactName ? ` · ${escapeHtml(e.contactName)}` : ""}${e._kind === "mat" ? " (material handler)" : ""}</option>`).join("");
+  if (kind && entryId) eSel.value = `${kind}:${entryId}`;
+
+  document.getElementById("c-me").value = data.myName || "";
+  document.getElementById("c-referral").value = "";
+  updateComposePreview();
+  document.getElementById("compose-modal").classList.add("open");
+}
+
+function applyMergeTags(text, ctx) {
+  if (!text) return "";
+  return text
+    .replaceAll("{name}", ctx.name || "")
+    .replaceAll("{contact}", ctx.contact || "there")
+    .replaceAll("{location}", ctx.location || "")
+    .replaceAll("{nextAction}", ctx.nextAction || "")
+    .replaceAll("{referral}", ctx.referral || "")
+    .replaceAll("{me}", ctx.me || "");
+}
+
+function updateComposePreview() {
+  const tId = document.getElementById("c-template").value;
+  const eVal = document.getElementById("c-entry").value;
+  const t = data.templates.find(x => x.id === tId);
+  if (!t) {
+    document.getElementById("c-preview-subject").value = "";
+    document.getElementById("c-preview-body").value = "";
+    return;
+  }
+  let ctx = {
+    name: "", contact: "", location: "", nextAction: "",
+    referral: document.getElementById("c-referral").value.trim(),
+    me: document.getElementById("c-me").value.trim()
+  };
+  if (eVal) {
+    const [kind, id] = eVal.split(":");
+    const e = data[kind].entries.find(x => x.id === id);
+    if (e) {
+      ctx.name = e.name || "";
+      ctx.contact = e.contactName || "";
+      ctx.location = e.location || "";
+      ctx.nextAction = e.nextAction || "";
+    }
+  }
+  document.getElementById("c-preview-subject").value = applyMergeTags(t.subject, ctx);
+  document.getElementById("c-preview-body").value = applyMergeTags(t.body, ctx);
+}
+
+["c-template", "c-entry", "c-referral", "c-me"].forEach(id => {
+  document.getElementById(id).addEventListener("input", updateComposePreview);
+  document.getElementById(id).addEventListener("change", updateComposePreview);
+});
+
+document.getElementById("compose-mailto").addEventListener("click", () => {
+  const eVal = document.getElementById("c-entry").value;
+  const subject = document.getElementById("c-preview-subject").value;
+  const body = document.getElementById("c-preview-body").value;
+  const myName = document.getElementById("c-me").value.trim();
+  if (myName) { data.myName = myName; save(); }
+  let toEmail = "";
+  if (eVal) {
+    const [kind, id] = eVal.split(":");
+    const e = data[kind].entries.find(x => x.id === id);
+    if (e && e.email) toEmail = e.email;
+    // Log outreach activity
+    if (e) {
+      if (!Array.isArray(e.activity)) e.activity = [];
+      e.activity.push({
+        id: uid(),
+        type: "outreach",
+        text: `Sent: ${subject || "(no subject)"}`,
+        date: todayISO(),
+        createdAt: Date.now()
+      });
+      e.updatedAt = Date.now();
+      save();
+      renderEntries(kind);
+    }
+  }
+  const url = `mailto:${encodeURIComponent(toEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  window.location.href = url;
+  document.getElementById("compose-modal").classList.remove("open");
+});
+
+document.getElementById("compose-copy").addEventListener("click", async () => {
+  const subject = document.getElementById("c-preview-subject").value;
+  const body = document.getElementById("c-preview-body").value;
+  const full = `Subject: ${subject}\n\n${body}`;
+  try {
+    await navigator.clipboard.writeText(full);
+    const btn = document.getElementById("compose-copy");
+    const orig = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = orig, 1500);
+  } catch (e) {
+    alert("Copy failed. Select the preview text and copy manually.");
+  }
+});
+
+// Hook compose button on detail modal
+document.getElementById("detail-compose").addEventListener("click", () => {
+  const { kind, id } = detailState;
+  if (!kind || !id) return;
+  document.getElementById("detail-modal").classList.remove("open");
+  openCompose({ kind, entryId: id });
+});
+
+// ============ RESOURCES ============
+const RESOURCE_CATS = {
+  union: "Apprenticeship",
+  contractors: "Contractors",
+  education: "Training & education",
+  personal: "Personal docs",
+  other: "Other"
+};
+
+let resourceEditState = { editId: null };
+
+function renderResources() {
+  const container = document.getElementById("resource-list");
+  if (!data.resources.length) {
+    container.innerHTML = `<div class="empty-state"><p>No saved links yet.</p><button class="btn btn-primary btn-sm" id="empty-add-resource">+ Add your first link</button></div>`;
+    const b = document.getElementById("empty-add-resource");
+    if (b) b.addEventListener("click", () => openResourceEditor());
+    return;
+  }
+  // Group by category, in defined order
+  const byCat = {};
+  Object.keys(RESOURCE_CATS).forEach(c => byCat[c] = []);
+  data.resources.forEach(r => {
+    const cat = byCat[r.category] ? r.category : "other";
+    byCat[cat].push(r);
+  });
+  let html = "";
+  Object.keys(RESOURCE_CATS).forEach(cat => {
+    if (!byCat[cat].length) return;
+    html += `<div class="resource-group-head">${escapeHtml(RESOURCE_CATS[cat])}</div>`;
+    byCat[cat].forEach(r => {
+      const href = r.url.startsWith("http") ? r.url : "https://" + r.url;
+      html += `
+        <div class="resource-card">
+          <div class="resource-info">
+            <h4>${escapeHtml(r.name)}</h4>
+            <a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="resource-url">${escapeHtml(r.url)}</a>
+            ${r.note ? `<p style="margin-top:6px;">${escapeHtml(r.note)}</p>` : ""}
+          </div>
+          <div class="resource-actions">
+            <a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="btn btn-sm">Open</a>
+            <button class="btn btn-sm btn-ghost" data-resource-edit="${r.id}">Edit</button>
+          </div>
+        </div>
+      `;
+    });
+  });
+  container.innerHTML = html;
+}
+
+function openResourceEditor(id = null) {
+  resourceEditState.editId = id;
+  const r = id ? data.resources.find(x => x.id === id) : { name: "", url: "", note: "", category: "union" };
+  if (!r) return;
+  document.getElementById("resource-title").textContent = id ? "Edit link" : "New link";
+  document.getElementById("r-name").value = r.name;
+  document.getElementById("r-url").value = r.url;
+  document.getElementById("r-note").value = r.note || "";
+  document.getElementById("r-category").value = r.category || "union";
+  document.getElementById("resource-delete").style.display = id ? "inline-flex" : "none";
+  document.getElementById("resource-modal").classList.add("open");
+}
+
+document.getElementById("add-resource-btn").addEventListener("click", () => openResourceEditor());
+
+document.getElementById("resource-save").addEventListener("click", () => {
+  const name = document.getElementById("r-name").value.trim();
+  const url = document.getElementById("r-url").value.trim();
+  const note = document.getElementById("r-note").value.trim();
+  const category = document.getElementById("r-category").value;
+  if (!name || !url) {
+    document.getElementById("r-name").focus();
+    return;
+  }
+  if (resourceEditState.editId) {
+    const r = data.resources.find(x => x.id === resourceEditState.editId);
+    if (r) { r.name = name; r.url = url; r.note = note; r.category = category; r.updatedAt = Date.now(); }
+  } else {
+    data.resources.push({ id: uid(), name, url, note, category, createdAt: Date.now() });
+  }
+  save();
+  document.getElementById("resource-modal").classList.remove("open");
+  renderResources();
+});
+
+document.getElementById("resource-delete").addEventListener("click", () => {
+  if (!resourceEditState.editId) return;
+  if (!confirm("Delete this link?")) return;
+  data.resources = data.resources.filter(r => r.id !== resourceEditState.editId);
+  save();
+  document.getElementById("resource-modal").classList.remove("open");
+  renderResources();
+});
+
+document.body.addEventListener("click", e => {
+  const ed = e.target.closest("[data-resource-edit]");
+  if (ed) openResourceEditor(ed.dataset.resourceEdit);
+});
+
+// ============ RESUME VERSIONS ============
+let resumeEditState = { editId: null };
+
+function renderResumes() {
+  const container = document.getElementById("resume-list");
+  if (!data.resumes.length) {
+    container.innerHTML = `<div class="empty-state"><p>No resume versions tracked yet.</p><button class="btn btn-primary btn-sm" id="empty-add-resume">+ Add your first version</button></div>`;
+    const b = document.getElementById("empty-add-resume");
+    if (b) b.addEventListener("click", () => openResumeEditor());
+    return;
+  }
+  // sort newest first
+  const sorted = [...data.resumes].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  container.innerHTML = sorted.map(rv => `
+    <div class="resume-card">
+      <div class="resume-info">
+        <h4>${escapeHtml(rv.name)}</h4>
+        <p>${rv.date ? fmtShortDate(rv.date) : ""}${rv.url ? ` · <a href="${escapeHtml(rv.url)}" target="_blank" rel="noopener" class="resource-url">View file</a>` : ""}</p>
+        ${rv.summary ? `<div style="font-size:13px;color:var(--text-dim);margin-top:6px;white-space:pre-wrap;">${escapeHtml(rv.summary)}</div>` : ""}
+        ${rv.sent ? `<div class="resume-sent-list"><strong style="color:var(--text-muted);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;">Sent to</strong><br>${escapeHtml(rv.sent)}</div>` : ""}
+      </div>
+      <div class="resume-actions">
+        <button class="btn btn-sm btn-ghost" data-resume-edit="${rv.id}">Edit</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function openResumeEditor(id = null) {
+  resumeEditState.editId = id;
+  const rv = id ? data.resumes.find(x => x.id === id) : { name: "", date: todayISO(), url: "", summary: "", sent: "" };
+  if (!rv) return;
+  document.getElementById("resume-title").textContent = id ? "Edit resume version" : "New resume version";
+  document.getElementById("rv-name").value = rv.name;
+  document.getElementById("rv-date").value = rv.date || "";
+  document.getElementById("rv-url").value = rv.url || "";
+  document.getElementById("rv-summary").value = rv.summary || "";
+  document.getElementById("rv-sent").value = rv.sent || "";
+  document.getElementById("resume-delete").style.display = id ? "inline-flex" : "none";
+  document.getElementById("resume-modal").classList.add("open");
+}
+
+document.getElementById("add-resume-btn").addEventListener("click", () => openResumeEditor());
+
+document.getElementById("resume-save").addEventListener("click", () => {
+  const name = document.getElementById("rv-name").value.trim();
+  const date = document.getElementById("rv-date").value;
+  const url = document.getElementById("rv-url").value.trim();
+  const summary = document.getElementById("rv-summary").value.trim();
+  const sent = document.getElementById("rv-sent").value.trim();
+  if (!name) { document.getElementById("rv-name").focus(); return; }
+  if (resumeEditState.editId) {
+    const rv = data.resumes.find(x => x.id === resumeEditState.editId);
+    if (rv) { rv.name = name; rv.date = date; rv.url = url; rv.summary = summary; rv.sent = sent; rv.updatedAt = Date.now(); }
+  } else {
+    data.resumes.push({ id: uid(), name, date, url, summary, sent, createdAt: Date.now() });
+  }
+  save();
+  document.getElementById("resume-modal").classList.remove("open");
+  renderResumes();
+});
+
+document.getElementById("resume-delete").addEventListener("click", () => {
+  if (!resumeEditState.editId) return;
+  if (!confirm("Delete this resume version?")) return;
+  data.resumes = data.resumes.filter(r => r.id !== resumeEditState.editId);
+  save();
+  document.getElementById("resume-modal").classList.remove("open");
+  renderResumes();
+});
+
+document.body.addEventListener("click", e => {
+  const ed = e.target.closest("[data-resume-edit]");
+  if (ed) openResumeEditor(ed.dataset.resumeEdit);
+});
+
+// ============ GENERIC MODAL CLOSE BY data-close-modal ============
+document.body.addEventListener("click", e => {
+  const closer = e.target.closest("[data-close-modal]");
+  if (closer) {
+    const target = closer.dataset.closeModal;
+    document.getElementById(target).classList.remove("open");
+  }
+});
+// Click outside any of the new modals to close
+["template-modal","compose-modal","resource-modal","resume-modal"].forEach(id => {
+  const m = document.getElementById(id);
+  m.addEventListener("click", e => { if (e.target.id === id) m.classList.remove("open"); });
+});
+
+// Esc closes new modals too
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    ["template-modal","compose-modal","resource-modal","resume-modal"].forEach(id => {
+      document.getElementById(id).classList.remove("open");
+    });
+  }
+});
+
+// ============ HOOK INTO renderAll ============
+const origRenderAll = renderAll;
+renderAll = function() {
+  origRenderAll();
+  renderPipeline();
+  renderTemplates();
+  renderResources();
+  renderResumes();
+  renderWeeklyBanner();
+  renderPersonalAll();
+};
+
+// ============ TODAY DASHBOARD ============
+function renderToday() {
+  const label = document.getElementById("today-date-label");
+  const body = document.getElementById("today-body");
+  const now = new Date();
+  label.textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+  const allEntries = [
+    ...data.appr.entries.map(e => ({ ...e, _kind: "appr" })),
+    ...data.mat.entries.map(e => ({ ...e, _kind: "mat" }))
+  ];
+
+  // Categorize
+  const overdue = allEntries.filter(e => e.followup && daysUntil(e.followup) < 0)
+                            .sort((a,b) => daysUntil(a.followup) - daysUntil(b.followup));
+  const dueToday = allEntries.filter(e => e.followup && daysUntil(e.followup) === 0);
+  const dueSoon = allEntries.filter(e => {
+    if (!e.followup) return false;
+    const d = daysUntil(e.followup);
+    return d > 0 && d <= 3;
+  }).sort((a,b) => daysUntil(a.followup) - daysUntil(b.followup));
+  const cold = allEntries.filter(e => isStale(e));
+
+  // Stats this week
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const sevenIso = isoFromDate(sevenDaysAgo);
+  let outreachCount = 0, responseCount = 0;
+  allEntries.forEach(e => {
+    (e.activity || []).forEach(a => {
+      if (a.date >= sevenIso) {
+        if (a.type === "outreach") outreachCount++;
+        if (a.type === "response") responseCount++;
+      }
+    });
+  });
+  const activeCount = allEntries.filter(e => !["closed","offer"].includes(e.status)).length;
+
+  // Compute hero suggested move
+  let heroTitle, heroBody, heroAction = null;
+  if (overdue.length) {
+    const top = overdue[0];
+    const days = -daysUntil(top.followup);
+    heroTitle = `Touch base with <em>${escapeHtml(top.name)}</em>.`;
+    heroBody = `Follow-up was due ${days} day${days === 1 ? "" : "s"} ago. Don't let this one go cold.`;
+    heroAction = { kind: top._kind, id: top.id, label: "Open & log outreach" };
+  } else if (dueToday.length) {
+    const top = dueToday[0];
+    heroTitle = `Reach out to <em>${escapeHtml(top.name)}</em> today.`;
+    heroBody = dueToday.length > 1 ? `Plus ${dueToday.length - 1} other${dueToday.length - 1 === 1 ? "" : "s"} due today.` : "It's the only one on the schedule.";
+    heroAction = { kind: top._kind, id: top.id, label: "Open & log outreach" };
+  } else if (cold.length) {
+    const top = cold[0];
+    heroTitle = `<em>${escapeHtml(top.name)}</em> is going cold.`;
+    heroBody = `No response logged. A nudge could revive it.`;
+    heroAction = { kind: top._kind, id: top.id, label: "Send a nudge" };
+  } else if (activeCount < 5) {
+    heroTitle = `Add more contractors.`;
+    heroBody = `Your pipeline has ${activeCount} active. Aim for 5–10 in motion to keep options open.`;
+    heroAction = { addKind: "appr", label: "+ Add contractor" };
+  } else {
+    heroTitle = `You're caught up.`;
+    heroBody = `Nothing overdue, nothing going cold. Spend the time finding two new contractors to reach out to.`;
+    heroAction = { addKind: "appr", label: "+ Add contractor" };
+  }
+
+  // Build hero
+  let heroHtml = `
+    <div class="today-hero">
+      <div class="today-hero-label">Next move</div>
+      <h3>${heroTitle}</h3>
+      <p style="color:var(--text-dim);font-size:14px;">${escapeHtml(heroBody)}</p>
+      <div class="today-hero-action">
+        ${heroAction.kind
+          ? `<button class="btn btn-primary btn-sm" data-today-open="${heroAction.kind}:${heroAction.id}">${escapeHtml(heroAction.label)}</button>`
+          : `<button class="btn btn-primary btn-sm" data-add="${heroAction.addKind}">${escapeHtml(heroAction.label)}</button>`
+        }
+      </div>
+    </div>
+  `;
+
+  // Stats column
+  const statsHtml = `
+    <div>
+      <div class="today-stat-row" style="grid-template-columns:1fr 1fr;">
+        <div class="today-stat">
+          <div class="today-stat-num ${outreachCount === 0 ? 'warn' : 'good'}">${outreachCount}</div>
+          <div class="today-stat-label">Outreaches · 7d</div>
+        </div>
+        <div class="today-stat">
+          <div class="today-stat-num">${responseCount}</div>
+          <div class="today-stat-label">Responses · 7d</div>
+        </div>
+        <div class="today-stat">
+          <div class="today-stat-num">${activeCount}</div>
+          <div class="today-stat-label">Active total</div>
+        </div>
+        <div class="today-stat">
+          <div class="today-stat-num ${(overdue.length + cold.length) > 0 ? 'warn' : ''}">${overdue.length + cold.length}</div>
+          <div class="today-stat-label">Need attention</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Build action sections
+  const buildSection = (title, items, iconCls, actionLabel) => {
+    if (!items.length) return "";
+    return `
+      <div class="today-section">
+        <div class="today-section-head">
+          <h3>${escapeHtml(title)}</h3>
+          <span class="count">${items.length}</span>
+        </div>
+        <div class="today-list">
+          ${items.map(e => {
+            const fu = fmtFollowup(e.followup);
+            const stats = getContactStats(e);
+            const daysSince = stats.daysSince;
+            const sub = fu
+              ? fu.text
+              : (daysSince !== null ? `Last outreach ${daysSince}d ago` : `${e._kind === "appr" ? "Contractor" : "Application"}`);
+            return `
+              <div class="today-item" data-today-open="${e._kind}:${e.id}">
+                <div class="today-item-icon ${iconCls}">${iconCls === "due" ? "!" : iconCls === "cold" ? "C" : "→"}</div>
+                <div class="today-item-body">
+                  <div class="today-item-title">${escapeHtml(e.name)}</div>
+                  <div class="today-item-meta">${escapeHtml(sub)}${e.contactName ? ` · ${escapeHtml(e.contactName)}` : ""}</div>
+                </div>
+                <div class="today-item-action">${escapeHtml(actionLabel)}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  };
+
+  let sectionsHtml = "";
+  sectionsHtml += buildSection("Overdue", overdue, "due", "Triage");
+  sectionsHtml += buildSection("Due today", dueToday, "due", "Reach out");
+  sectionsHtml += buildSection("Going cold", cold, "cold", "Nudge");
+  sectionsHtml += buildSection("Coming up (3 days)", dueSoon, "warm", "Prep");
+
+  if (!sectionsHtml) {
+    sectionsHtml = `<div class="today-empty">Nothing pressing today. Use the time to add new contractors or log activity.</div>`;
+  }
+
+  body.innerHTML = `
+    <div class="today-grid">
+      ${heroHtml}
+      ${statsHtml}
+    </div>
+    ${sectionsHtml}
+  `;
+}
+
+document.body.addEventListener("click", e => {
+  const open = e.target.closest("[data-today-open]");
+  if (open) {
+    const [kind, id] = open.dataset.todayOpen.split(":");
+    openDetail(kind, id);
+  }
+});
+
+
+
+// ============ PERSONAL WORKSPACE ============
+let personalEventEditId = null;
+let apartmentEditId = null;
+let apartmentMapInstance = null;
+let apartmentMapMarkers = [];
+
+function todayIso() { return isoFromDate(new Date()); }
+function money(n) { return n ? `$${Number(n).toLocaleString()}` : "—"; }
+
+function switchWorkspace(ws) {
+  document.body.dataset.workspace = ws;
+  document.querySelectorAll("[data-workspace-switch]").forEach(b => b.classList.toggle("active", b.dataset.workspaceSwitch === ws));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  const first = document.querySelector(`.tab[data-workspace="${ws}"]`);
+  if (first) {
+    first.classList.add("active");
+    const panel = document.querySelector(`.panel[data-panel="${first.dataset.tab}"]`);
+    if (panel) panel.classList.add("active");
+  }
+  const brandMark = document.querySelector(".brand-mark");
+  const brandTitle = document.querySelector(".brand-text h1");
+  const brandSub = document.querySelector(".brand-text p");
+  if (ws === "personal") {
+    brandMark.textContent = "PL"; brandTitle.textContent = "Personal Life OS"; brandSub.textContent = "Calendar · apartments · map · daily dashboard";
+    renderPersonalAll();
+  } else {
+    brandMark.textContent = "JH"; brandTitle.textContent = "Job Hunt Tracker"; brandSub.textContent = "Portland · Apprenticeship & material handler";
+  }
+}
+
+document.querySelectorAll("[data-workspace-switch]").forEach(btn => btn.addEventListener("click", () => switchWorkspace(btn.dataset.workspaceSwitch)));
+
+function renderPersonalAll(){
+  renderPersonalDashboard();
+  renderPersonalCalendar();
+  renderApartments();
+  if (document.querySelector('.panel[data-panel="apartment-map"]')?.classList.contains('active')) setTimeout(renderApartmentMap, 50);
+}
+
+function renderPersonalDashboard(){
+  const label = document.getElementById("personal-date-label");
+  const body = document.getElementById("personal-dashboard-body");
+  if (!label || !body) return;
+  const now = new Date();
+  const iso = todayIso();
+  label.textContent = now.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" });
+  const events = [...data.personal.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const today = events.filter(e => e.date === iso);
+  const upcoming = events.filter(e => e.date >= iso && !e.done).slice(0,6);
+  const apt = data.personal.apartments || [];
+  const tours = apt.filter(a => a.tourDate && a.tourDate >= iso).sort((a,b)=>a.tourDate.localeCompare(b.tourDate));
+  const favorites = apt.filter(a => a.status === "favorite").length;
+  body.innerHTML = `<div class="personal-grid"><div class="personal-card"><h3>Today</h3><p>Your personal schedule and apartment moves in one workspace.</p><div class="personal-stat-row"><div class="personal-stat"><strong>${today.length}</strong><span>today</span></div><div class="personal-stat"><strong>${upcoming.length}</strong><span>upcoming</span></div><div class="personal-stat"><strong>${apt.length}</strong><span>apartments</span></div><div class="personal-stat"><strong>${favorites}</strong><span>favorites</span></div></div><div class="quick-list">${today.length ? today.map(personalEventRow).join("") : `<div class="today-empty">Nothing scheduled today.</div>`}</div></div><div class="personal-card"><h3>Apartment moves</h3><p>Tours, favorites, and listings that need a decision.</p><div class="quick-list">${tours.length ? tours.slice(0,5).map(a => `<div class="quick-row" data-apartment-edit="${a.id}"><div><b>${escapeHtml(a.name)}</b><br><small>Tour · ${escapeHtml(a.tourDate)} · ${money(a.rent)}</small></div><small>${escapeHtml(a.status)}</small></div>`).join("") : `<div class="today-empty">No tours scheduled yet.</div>`}</div></div></div>`;
+}
+
+function personalEventRow(e){ return `<div class="quick-row" data-personal-event-edit="${e.id}"><div><b>${escapeHtml(e.title)}</b><br><small>${escapeHtml(e.date || "No date")}${e.time ? " · "+escapeHtml(e.time) : ""} · ${escapeHtml(e.category || "Personal")}</small></div><small>${e.done ? "Done" : "Open"}</small></div>`; }
+function renderPersonalCalendar(){ const list=document.getElementById("personal-calendar-list"); if(!list) return; const events=[...data.personal.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)); list.innerHTML = events.length ? events.map(personalEventRow).join("") : `<div class="empty-state"><h3>No calendar items yet</h3><p>Add reminders, appointments, bills, apartment tours, and personal tasks.</p><button class="btn btn-primary btn-sm" id="empty-add-personal-event">+ Add first item</button></div>`; document.getElementById("empty-add-personal-event")?.addEventListener("click", () => openPersonalEvent()); }
+function openPersonalEvent(id=null){ personalEventEditId=id; const e=id ? data.personal.events.find(x=>x.id===id) : {title:"", date:todayIso(), time:"", category:"Personal", done:false, note:""}; if(!e) return; document.getElementById("personal-event-title").textContent=id?"Edit calendar item":"New calendar item"; document.getElementById("pe-title").value=e.title||""; document.getElementById("pe-date").value=e.date||todayIso(); document.getElementById("pe-time").value=e.time||""; document.getElementById("pe-category").value=e.category||"Personal"; document.getElementById("pe-done").value=String(!!e.done); document.getElementById("pe-note").value=e.note||""; document.getElementById("personal-event-delete").style.display=id?"inline-flex":"none"; document.getElementById("personal-event-modal").classList.add("open"); }
+function savePersonalEvent(){ const item={ title:document.getElementById("pe-title").value.trim(), date:document.getElementById("pe-date").value, time:document.getElementById("pe-time").value, category:document.getElementById("pe-category").value, done:document.getElementById("pe-done").value==="true", note:document.getElementById("pe-note").value.trim() }; if(!item.title){document.getElementById("pe-title").focus();return;} if(personalEventEditId){ const e=data.personal.events.find(x=>x.id===personalEventEditId); if(e) Object.assign(e,item,{updatedAt:Date.now()}); } else data.personal.events.push({id:uid(),...item,createdAt:Date.now()}); save(); document.getElementById("personal-event-modal").classList.remove("open"); renderPersonalAll(); }
+
+function renderApartments(){ const list=document.getElementById("apartment-list"); if(!list) return; const status=document.getElementById("apt-status-filter")?.value||""; const max=Number(document.getElementById("apt-max-rent")?.value||0); let arr=[...(data.personal.apartments||[])]; if(status) arr=arr.filter(a=>a.status===status); if(max) arr=arr.filter(a=>Number(a.rent||0)<=max); list.innerHTML = arr.length ? arr.map(a=>`<div class="apt-card" data-apartment-edit="${a.id}"><h4>${escapeHtml(a.name)}</h4><div class="apt-meta"><span class="apt-pill">${money(a.rent)}</span><span class="apt-pill">${escapeHtml(a.bedrooms||"—")}</span><span class="apt-pill">${escapeHtml(a.status)}</span>${a.tourDate?`<span class="apt-pill">Tour ${escapeHtml(a.tourDate)}</span>`:""}</div><p style="margin-top:10px;color:var(--text-muted);font-size:12px;">${escapeHtml(a.location||"No location set")}</p></div>`).join("") : `<div class="empty-state"><h3>No apartments match</h3><p>Add a listing or clear the filters.</p></div>`; }
+function openApartment(id=null){ apartmentEditId=id; const a=id ? data.personal.apartments.find(x=>x.id===id) : {name:"",location:"",rent:"",status:"watching",bedrooms:"",tourDate:"",url:"",notes:""}; if(!a) return; document.getElementById("apartment-title").textContent=id?"Edit apartment":"New apartment"; document.getElementById("apt-name").value=a.name||""; document.getElementById("apt-location").value=a.location||""; document.getElementById("apt-rent").value=a.rent||""; document.getElementById("apt-status").value=a.status||"watching"; document.getElementById("apt-bedrooms").value=a.bedrooms||""; document.getElementById("apt-tour").value=a.tourDate||""; document.getElementById("apt-url").value=a.url||""; document.getElementById("apt-notes").value=a.notes||""; document.getElementById("apartment-delete").style.display=id?"inline-flex":"none"; document.getElementById("apartment-modal").classList.add("open"); }
+function saveApartment(){ const item={ name:document.getElementById("apt-name").value.trim(), location:document.getElementById("apt-location").value.trim(), rent:document.getElementById("apt-rent").value, status:document.getElementById("apt-status").value, bedrooms:document.getElementById("apt-bedrooms").value.trim(), tourDate:document.getElementById("apt-tour").value, url:document.getElementById("apt-url").value.trim(), notes:document.getElementById("apt-notes").value.trim() }; if(!item.name){document.getElementById("apt-name").focus();return;} if(apartmentEditId){ const a=data.personal.apartments.find(x=>x.id===apartmentEditId); if(a) Object.assign(a,item,{updatedAt:Date.now()}); } else data.personal.apartments.push({id:uid(),...item,createdAt:Date.now()}); save(); document.getElementById("apartment-modal").classList.remove("open"); renderPersonalAll(); }
+async function renderApartmentMap(){ const container=document.getElementById("apartment-map-container"); if(!container) return; if(typeof L==="undefined"){ container.innerHTML=`<div style="padding:40px;text-align:center;color:var(--text-muted);">Map library failed to load.</div>`; return; } if(!apartmentMapInstance){ apartmentMapInstance=L.map(container,{center:[45.5152,-122.6784],zoom:11,scrollWheelZoom:true}); L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{attribution:'&copy; OSM &copy; CARTO',subdomains:"abcd",maxZoom:19}).addTo(apartmentMapInstance); } setTimeout(()=>apartmentMapInstance.invalidateSize(),100); apartmentMapMarkers.forEach(m=>apartmentMapInstance.removeLayer(m)); apartmentMapMarkers=[]; const status=document.getElementById("apt-map-status-filter")?.value||""; const max=Number(document.getElementById("apt-map-max-rent")?.value||0); let arr=[...(data.personal.apartments||[])]; if(status) arr=arr.filter(a=>a.status===status); if(max) arr=arr.filter(a=>Number(a.rent||0)<=max); const un=arr.filter(a=>!a.location); const unEl=document.getElementById("apartment-unlocated"); if(unEl) unEl.innerHTML=un.length?`<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">${un.length} listing${un.length===1?"":"s"} without a location</div>`+un.map(a=>`<span class="unlocated-entry" data-apartment-edit="${a.id}">${escapeHtml(a.name)}</span>`).join(""):""; const pts=[]; for(const a of arr.filter(a=>a.location)){ const coords=await geocode(a.location); if(!coords) continue; const marker=L.marker([coords.lat,coords.lng]).addTo(apartmentMapInstance); marker.bindPopup(`<h5>${escapeHtml(a.name)}</h5><p>${money(a.rent)} · ${escapeHtml(a.bedrooms||"—")} · ${escapeHtml(a.status)}</p><p>${escapeHtml(a.location)}</p>`); marker.on("click",()=>openApartment(a.id)); apartmentMapMarkers.push(marker); pts.push([coords.lat,coords.lng]); } if(pts.length) apartmentMapInstance.fitBounds(pts,{padding:[30,30],maxZoom:13}); }
+
+document.getElementById("add-personal-event-btn")?.addEventListener("click",()=>openPersonalEvent());
+document.getElementById("add-personal-event-dashboard")?.addEventListener("click",()=>openPersonalEvent());
+document.getElementById("personal-event-save")?.addEventListener("click",savePersonalEvent);
+document.getElementById("personal-event-delete")?.addEventListener("click",()=>{ if(personalEventEditId&&confirm("Delete this calendar item?")){ data.personal.events=data.personal.events.filter(e=>e.id!==personalEventEditId); save(); document.getElementById("personal-event-modal").classList.remove("open"); renderPersonalAll(); }});
+document.getElementById("add-apartment-btn")?.addEventListener("click",()=>openApartment());
+document.getElementById("add-apartment-dashboard")?.addEventListener("click",()=>openApartment());
+document.getElementById("add-apartment-map-btn")?.addEventListener("click",()=>openApartment());
+document.getElementById("apartment-save")?.addEventListener("click",saveApartment);
+document.getElementById("apartment-delete")?.addEventListener("click",()=>{ if(apartmentEditId&&confirm("Delete this apartment?")){ data.personal.apartments=data.personal.apartments.filter(a=>a.id!==apartmentEditId); save(); document.getElementById("apartment-modal").classList.remove("open"); renderPersonalAll(); }});
+document.getElementById("apt-status-filter")?.addEventListener("change",renderApartments);
+document.getElementById("apt-max-rent")?.addEventListener("input",renderApartments);
+document.getElementById("apt-map-status-filter")?.addEventListener("change",renderApartmentMap);
+document.getElementById("apt-map-max-rent")?.addEventListener("input",renderApartmentMap);
+document.getElementById("apt-clear-filters")?.addEventListener("click",()=>{document.getElementById("apt-status-filter").value="";document.getElementById("apt-max-rent").value="";renderApartments();});
+document.getElementById("apt-map-clear-filters")?.addEventListener("click",()=>{document.getElementById("apt-map-status-filter").value="";document.getElementById("apt-map-max-rent").value="";renderApartmentMap();});
+document.body.addEventListener("click",e=>{ const pe=e.target.closest("[data-personal-event-edit]"); if(pe) openPersonalEvent(pe.dataset.personalEventEdit); const apt=e.target.closest("[data-apartment-edit]"); if(apt) openApartment(apt.dataset.apartmentEdit); });
+
+// ============ MAP ============
+let mapInstance = null;
+let mapMarkers = [];
+let geocodeCache = {}; // address -> {lat, lng}
+
+function loadGeocodeCache() {
+  try {
+    const raw = localStorage.getItem("jht_geocode_cache_v1");
+    if (raw) geocodeCache = JSON.parse(raw);
+  } catch (e) { geocodeCache = {}; }
+}
+function saveGeocodeCache() {
+  try {
+    localStorage.setItem("jht_geocode_cache_v1", JSON.stringify(geocodeCache));
+  } catch (e) {}
+}
+
+async function geocode(address) {
+  if (!address) return null;
+  const key = address.trim().toLowerCase();
+  if (geocodeCache[key] !== undefined) return geocodeCache[key];
+  // Bias toward Portland metro by appending "Oregon" if not present
+  let query = address;
+  if (!/oregon|or|portland|tigard|beaverton|hillsboro|gresham|vancouver/i.test(query)) {
+    query = query + ", Portland, Oregon";
+  }
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
+    const res = await fetch(url, { headers: { "Accept-Language": "en" } });
+    const arr = await res.json();
+    // Respect rate limit (1 req/sec)
+    await new Promise(r => setTimeout(r, 1100));
+    if (arr && arr.length) {
+      const result = { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon) };
+      geocodeCache[key] = result;
+      saveGeocodeCache();
+      return result;
+    }
+    geocodeCache[key] = null;
+    saveGeocodeCache();
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function renderMap() {
+  const container = document.getElementById("map-container");
+  if (typeof L === "undefined") {
+    container.innerHTML = `<div style="padding:40px;text-align:center;color:var(--text-muted);">Map library failed to load. Check your internet connection.</div>`;
+    return;
+  }
+
+  // Init map once
+  if (!mapInstance) {
+    mapInstance = L.map(container, {
+      center: [45.5152, -122.6784], // Portland
+      zoom: 11,
+      scrollWheelZoom: true
+    });
+    // Use a dark-friendly tile layer
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: "abcd",
+      maxZoom: 19
+    }).addTo(mapInstance);
+  }
+
+  // Clear existing markers
+  mapMarkers.forEach(m => mapInstance.removeLayer(m));
+  mapMarkers = [];
+
+  // Collect entries with locations
+  const kindFilter = document.getElementById("map-kind-filter").value;
+  let entries = [];
+  if (!kindFilter || kindFilter === "appr") {
+    entries.push(...data.appr.entries.map(e => ({ ...e, _kind: "appr" })));
+  }
+  if (!kindFilter || kindFilter === "mat") {
+    entries.push(...data.mat.entries.map(e => ({ ...e, _kind: "mat" })));
+  }
+
+  const withLoc = entries.filter(e => e.location && e.location.trim());
+  const unlocated = entries.filter(e => !e.location || !e.location.trim());
+
+  // Render unlocated section
+  const unEl = document.getElementById("map-unlocated");
+  if (unlocated.length) {
+    unEl.innerHTML = `
+      <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">
+        ${unlocated.length} entr${unlocated.length === 1 ? "y" : "ies"} without a location · click to add one
+      </div>
+      ${unlocated.map(e => `<span class="unlocated-entry" data-today-open="${e._kind}:${e.id}">${escapeHtml(e.name)}</span>`).join("")}
+    `;
+  } else {
+    unEl.innerHTML = "";
+  }
+
+  if (!withLoc.length) {
+    return;
+  }
+
+  // Geocode each (uses cache aggressively)
+  const failures = [];
+  const validMarkers = [];
+  for (const e of withLoc) {
+    const coords = await geocode(e.location);
+    if (!coords) {
+      failures.push(e);
+      continue;
+    }
+    const stat = statusMeta(e._kind, e.status);
+    const icon = L.divIcon({
+      className: "custom-pin",
+      html: `<div style="width:16px;height:16px;border-radius:50%;background:${stat.color};border:2px solid #1a1410;box-shadow:0 0 0 2px ${stat.color}80;"></div>`,
+      iconSize: [16, 16],
+      iconAnchor: [8, 8]
+    });
+    const marker = L.marker([coords.lat, coords.lng], { icon }).addTo(mapInstance);
+    const fu = fmtFollowup(e.followup);
+    marker.bindPopup(`
+      <h5>${escapeHtml(e.name)}</h5>
+      <p>${escapeHtml(stat.label)}${e.contactName ? ` · ${escapeHtml(e.contactName)}` : ""}</p>
+      <p style="font-size:11px;">${escapeHtml(e.location)}</p>
+      ${fu ? `<p style="font-size:11px;color:${fu.cls === 'due' ? 'var(--red)' : 'var(--text-dim)'};">${escapeHtml(fu.text)}</p>` : ""}
+      <button class="map-pin-popup-btn" onclick="openDetail('${e._kind}','${e.id}')">Open</button>
+    `);
+    mapMarkers.push(marker);
+    validMarkers.push([coords.lat, coords.lng]);
+  }
+
+  if (failures.length) {
+    const prev = unEl.innerHTML;
+    unEl.innerHTML = prev + `
+      <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--red);margin-top:14px;margin-bottom:10px;">
+        ${failures.length} location${failures.length === 1 ? "" : "s"} couldn't be found · try a more specific address
+      </div>
+      ${failures.map(e => `<span class="unlocated-entry" style="border-color:var(--red);color:var(--red);" data-today-open="${e._kind}:${e.id}">${escapeHtml(e.name)} · ${escapeHtml(e.location)}</span>`).join("")}
+    `;
+  }
+
+  // Fit bounds to markers
+  if (validMarkers.length) {
+    mapInstance.fitBounds(validMarkers, { padding: [40, 40], maxZoom: 13 });
+  }
+}
+
+document.getElementById("map-kind-filter").addEventListener("change", renderMap);
+
+// Re-render map only when the map tab becomes visible (Leaflet needs a visible container to size correctly)
+function maybeRenderMap() {
+  const panel = document.querySelector('.panel[data-panel="map"]');
+  if (panel && panel.classList.contains("active")) {
+    setTimeout(() => {
+      if (mapInstance) mapInstance.invalidateSize();
+      renderMap();
+    }, 50);
+  }
+}
+
+// ============ PRINT VIEW ============
+document.getElementById("detail-print").addEventListener("click", () => {
+  const { kind, id } = detailState;
+  if (!kind || !id) return;
+  const entry = data[kind].entries.find(e => e.id === id);
+  if (!entry) return;
+  // Add a print header inside the detail body
+  const modal = document.getElementById("detail-modal");
+  modal.classList.add("print-target");
+  // Inject a print-only header
+  const body = document.getElementById("detail-body");
+  const existing = body.querySelector(".print-header");
+  if (existing) existing.remove();
+  const header = document.createElement("div");
+  header.className = "print-header";
+  header.innerHTML = `
+    <div style="display:flex;justify-content:space-between;">
+      <strong>${escapeHtml(entry.name)}</strong>
+      <span>${new Date().toLocaleDateString()}</span>
+    </div>
+    <div style="font-size:8pt;color:#666;margin-top:2pt;">${kind === "appr" ? "Apprenticeship contractor" : "Material handler application"}</div>
+  `;
+  body.insertBefore(header, body.firstChild);
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => {
+      modal.classList.remove("print-target");
+      header.remove();
+    }, 500);
+  }, 100);
+});
+
+// ============ HOOK Today + Map into renderAll ============
+const origRenderAll2 = renderAll;
+renderAll = function() {
+  origRenderAll2();
+  renderToday();
+  maybeRenderMap();
+};
+
+// Also re-render Today on entry changes (already happens via renderAll on saveEntry, but also when activity is logged)
+// renderToday is called in renderAll so we're covered
+
+// ============ TAB SWITCH HOOK FOR MAP ============
+// (added in addition to existing tab handler)
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => {
+    if (t.dataset.tab === "map") {
+      setTimeout(maybeRenderMap, 100);
+    }
+    if (t.dataset.tab === "today") {
+      renderToday();
+    }
+  });
+});
+
+// ============ PWA: register service worker ============
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(err => {
+      // Service worker registration is optional; site still works without it
+      console.log("SW registration skipped:", err.message);
+    });
+  });
+}
+
+// ============ INIT ============
+function markDraggable() {
+  document.querySelectorAll(".cal-event-pill, .cal-week-event").forEach(el => {
+    el.setAttribute("draggable", "true");
+  });
+}
+// Re-mark whenever calendar re-renders
+const origRenderAgenda = renderAgenda;
+renderAgenda = function(kind) {
+  origRenderAgenda(kind);
+  markDraggable();
+};
+
+load();
+loadGeocodeCache();
+renderAll();
+</script>
+
+<script>
+const SITE_PASSWORD = "295952";
+
+function unlockSite() {
+  document.body.classList.remove("locked");
+  const screen = document.getElementById("login-screen");
+  if (screen) screen.style.display = "none";
+}
+
+function checkPassword() {
+  const input = document.getElementById("password-input").value;
+  const error = document.getElementById("error-message");
+
+  if (input === SITE_PASSWORD) {
+    localStorage.setItem("stell-auth", "true");
+    unlockSite();
+  } else {
+    error.textContent = "Incorrect password";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.body.classList.add("locked");
+
+  if (localStorage.getItem("stell-auth") === "true") {
+    unlockSite();
+  }
+
+  const input = document.getElementById("password-input");
+  if (input) {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkPassword();
+    });
+  }
+});
+</script>
+
+</body>
+</html>
